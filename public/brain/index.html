@@ -101,6 +101,15 @@ textarea.fld{resize:vertical;min-height:80px;line-height:1.5}
 .sec .row{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .sec .empty{padding:6px 12px 10px;text-align:left}
 .panel .row{padding:11px 14px}
+.icard{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;margin:8px 10px;padding:12px 13px}
+.icard.hi{border-color:var(--beef)}
+.icard .it{font-weight:800;font-size:16.5px;line-height:1.4}
+.icard .il{font-size:15px;margin-top:6px;line-height:1.45}.icard .il.due{color:var(--beef);font-weight:700}
+.icard .raw{margin-top:8px;font-size:13px;color:var(--muted)}.icard .raw summary{cursor:pointer}.icard .raw div{white-space:pre-wrap;margin-top:4px}
+.ibtn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.ibtn button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 2px;font-size:14px;font-weight:700}
+.ibtn button:first-child{border-color:var(--done);color:var(--done)}
+details.claude{margin:10px 10px 0;font-size:14px;color:var(--muted)}details.claude summary{padding:8px 4px;cursor:pointer}
 .ib{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-size:16px;flex:none}
 .ib.ok{border-color:var(--done);color:var(--done)}.ib.back{color:var(--beef)}
 .mini{border:0;background:none;color:var(--muted);font-size:13px;padding:8px 14px;text-decoration:underline}
@@ -173,7 +182,8 @@ let UID = null, DB = null, cur = 'today', today = C.kst().date, sel = today, mon
 function demo() {
   const A = n => C.addDays(today, n), now = Date.now();
   D.items = { p1: { id: 'p1', type: 'project', title: '장수한우곱창 자동화', checks: [{ id: 'a', t: '쿠팡이츠 메뉴·사진 정리', d: false }, { id: 'b', t: '체험단 양식 만들기', d: false }] }, p2: { id: 'p2', type: 'project', title: '장승진의 미션들', checks: [{ id: 'c', t: '실비 받을 서류 구비하기', d: false }, { id: 'd', t: '배민 배달업체 빼기', d: true }] } };
-  D.issues = { i1: { id: 'i1', app: 'staff', text: '업체 휴무 넣은 것이 바로 안 보임', status: 'new', at: now }, i2: { id: 'i2', app: 'staff', text: '마감 대분류 색칠', status: 'check', note: '소스류·찬냉장고 등 6색 · v17', at: now }, i3: { id: 'i3', app: 'owner', text: '휴무 알림 19시', status: 'check', note: '직원·사장 둘 다 19:00 · 「~까지」 표시', at: now }, i4: { id: 'i4', app: 'alba', text: '급여 화면 느림', status: 'new', at: now } };
+  D.issues = { c1: { id: 'c1', app: 'staff', kind: 'owner', status: 'check', urgent: 'high', title: '원당 주류 발주가 업체에 안 감', fixed: '길면 긴 문자로 보내게 바꿈 · 안 간 발주는 손익에서 뺌', how: '원당 직원앱 → 식자재 → 주류 보내기 → 업체가 받았나', checkDate: C.kst().date, todo: '없음', raw: '원문 예시 — 기술 메모', at: now },
+    c2: { id: 'c2', app: 'staff', kind: 'claude', status: 'check', title: '토요일 미락이 일요일로 넘어가나', fixed: '일요일 밤 한 번에', checkDate: C.kst().date, at: now }, i1: { id: 'i1', app: 'staff', text: '업체 휴무 넣은 것이 바로 안 보임', status: 'new', at: now }, i2: { id: 'i2', app: 'staff', text: '마감 대분류 색칠', status: 'check', note: '소스류·찬냉장고 등 6색 · v17', at: now }, i3: { id: 'i3', app: 'owner', text: '휴무 알림 19시', status: 'check', note: '직원·사장 둘 다 19:00 · 「~까지」 표시', at: now }, i4: { id: 'i4', app: 'alba', text: '급여 화면 느림', status: 'new', at: now } };
   D.events = { e1: { id: 'e1', title: '세무사 서류 보내기', date: today, time: '15:00', alarms: [0, 60] }, e2: { id: 'e2', title: '미락 휴무 확인 전화', date: A(2), time: '', alarms: ['d9'] } };
   D.homeEv = { h1: { id: 'h1', title: '두리 병원', date: today, time: '19:00', who: 'we' }, h2: { id: 'h2', title: '장보기', date: A(3), time: '', who: 'we' } };
   D.plans = { main: { id: 'main', vision: '내 가게 시스템을 다른 가게에도 파는 사장', updated: today, plans: [
@@ -236,7 +246,7 @@ function render() {
   $('#nav').hidden = false; $('#fab').hidden = false;
   /* 🔔 26-10-15 「확인해 주세요」 큰 띠를 없앰 — 사장님 「나오자마자 너무 크게 그것만 보임 · 오늘·앱 둘 다 똑같이 나와 차이를 못 느낌」
      → 대신 앱 탭 아이콘에 작은 빨간 점 · 앱 카드 모서리에 점 (문제 발생이나 추적 확인이 있을 때) */
-  const 볼것 = 이슈().some(x => x.status !== 'done');
+  const 볼것 = 이슈().some(x => 사장카드(x) && x.status === 'check');   // 26-12-14 점은 「확인해 주세요」만 (Claude 점검·보류는 안 셈)
   $('#nav [data-s="apps"]').innerHTML = `<b>📱</b>앱${볼것 ? '<i></i>' : ''}`;
   $('#app').innerHTML = { today: rToday, apps: rApps, plan: rPlan, log: rLog }[cur]();
 }
@@ -268,31 +278,53 @@ function rToday() {
     + `<p class="note">🗄 옛 영역·자료함·보관은 접어 두었습니다 (지우지 않음) · <a href="/?old=1">옛 화면</a></p>`;
 }
 /* 📱 앱 — 카드 = 홈 화면 아이콘 · 누르면 그 줄 바로 아래로 펼침 (26-10-15)
-   상태는 둘만 보임: 🔴 문제 발생(new·doing) · 🔎 추적 확인(check = Claude 가 고침 · 지켜보기) · 완료는 작게 */
-let 완료보기 = false;
+   📇 26-12-14 개편 — 사장님 「문제 기록이 컴퓨터 말투라서 내가 읽지 못해 앱을 안 씀 · Claude 점검 메모가 내 목록에 섞여 있음」
+   흐름 (사장님이 정함): ① 문제가 생기면 ＋ 로 한 줄 → ② Claude 가 고치고 「확인해 주세요」 카드 → ③ 사장님이 ✅ / ↩ / ⏸
+   카드 꼴: 제목(🔴 급함·🟡 하면 좋음) · 🔧 고친 것 · 👀 확인 방법 · 📅 확인할 날 · 🙋 사장님 할 일 · 자세히(접힘 = 기술 원문)
+   🤖 Claude 점검(kind 'claude') = Claude 가 나중에 스스로 볼 것 → 맨 아래 접힘 · 사장님 점·알림에 안 셈
+   ⚠️ 카드 칸은 tools/brain.py check 가 검사해서 넣음 (버전·도구 이름·시트 칸·영어 거절) */
+let 완료보기 = false, 보류보기 = false;
+const 사장카드 = x => x.kind !== 'claude';
+const 날글 = d => d ? `${+d.slice(5, 7)}/${+d.slice(8)} (${DAY[C.wdOf(d)]})` : '';
+function 카드(x) {
+  const 지남 = x.checkDate && x.checkDate <= today;
+  return `<div class="icard ${x.urgent === 'high' ? 'hi' : ''}">
+    <div class="it">${x.urgent === 'high' ? '🔴' : '🟡'} ${esc(x.title || x.text)}</div>
+    ${x.fixed ? `<div class="il">🔧 ${esc(x.fixed)}</div>` : ''}
+    ${x.how && x.how !== '없음' ? `<div class="il">👀 ${esc(x.how)}</div>` : ''}
+    ${x.checkDate ? `<div class="il${지남 ? ' due' : ''}">📅 ${날글(x.checkDate)}${지남 ? ' · 오늘 볼 것' : ''}</div>` : ''}
+    <div class="il">🙋 ${esc(x.todo || '없음')}</div>
+    ${x.photo ? `<img class="ph" src="${x.photo}" alt="">` : ''}
+    <details class="raw"><summary>자세히</summary><div>${esc(x.raw || [x.text, x.note].filter(Boolean).join('\n'))}</div></details>
+    <div class="ibtn"><button data-act="iOk" data-id="${x.id}">✅ 해결됨</button><button data-act="iBack" data-id="${x.id}">↩ 아직 문제</button><button data-act="iHold" data-id="${x.id}">⏸ 보류</button></div>
+  </div>`;
+}
 function 앱판(k) {
-  const xs = 이슈().filter(x => x.app === k);
-  const 문제 = xs.filter(x => x.status === 'new' || x.status === 'doing'), 추적 = xs.filter(x => x.status === 'check'), 끝 = xs.filter(x => x.status === 'done');
-  const 줄 = (x, btns) => `<div class="row"><button class="m" style="border:0;background:none;text-align:left;padding:0" data-act="issue" data-id="${x.id}">${esc(x.text)}<small>${x.note ? '🤖 ' + esc(x.note) : new Date(x.at || 0).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}${x.photo ? ' · 📷' : ''}${x.back ? ' · ↩ ' + esc(x.back) : ''}</small></button>${btns}</div>`;
+  const xs = 이슈().filter(x => x.app === k), 내 = xs.filter(사장카드), 점검 = xs.filter(x => !사장카드(x) && x.status !== 'done');
+  const 확인 = 내.filter(x => x.status === 'check').sort((a, b) => (a.urgent === 'high' ? -1 : 0) - (b.urgent === 'high' ? -1 : 0) || String(a.checkDate || '9').localeCompare(String(b.checkDate || '9')));
+  const 고침 = 내.filter(x => x.status === 'new' || x.status === 'doing'), 보류 = 내.filter(x => x.status === 'hold'), 끝 = 내.filter(x => x.status === 'done');
+  const 줄 = x => `<div class="row"><button class="m" style="border:0;background:none;text-align:left;padding:0" data-act="issue" data-id="${x.id}">${x.urgent === 'high' ? '🔴 ' : ''}${esc(x.title || x.text)}<small>${x.back ? '↩ ' + esc(x.back) + ' · ' : ''}${new Date(x.at || 0).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}${x.photo ? ' · 📷' : ''}</small></button></div>`;
   return `<div class="panel">
-    <div class="sec bad"><h4>🔴 문제 발생 <span class="tag t-new">${문제.length}</span><button class="mini" style="margin-left:auto;text-decoration:none;color:var(--accent);font-weight:700;padding:0" data-act="newIssue">＋ 적기</button></h4>
-    ${문제.map(x => 줄(x, '')).join('') || '<div class="empty">없음</div>'}</div>
-    <div class="sec trk"><h4>🔎 추적 확인 <span class="tag t-check">${추적.length}</span></h4>
-    ${추적.map(x => 줄(x, `<button class="ib ok" data-act="okIssue" data-id="${x.id}" aria-label="완료">✓</button><button class="ib back" data-act="noIssue" data-id="${x.id}" aria-label="다시 문제 발생">↩</button>`)).join('') || '<div class="empty">없음</div>'}</div>
-    <button class="mini" data-act="doneToggle">완료 ${끝.length} ${완료보기 ? '접기' : '보기'}</button>
-    ${완료보기 ? 끝.map(x => 줄(x, `<button class="ib back" data-act="reopen" data-id="${x.id}" aria-label="다시 문제 발생">↩</button>`)).join('') : ''}
+    <div class="sec trk"><h4>🔔 확인해 주세요 <span class="tag t-check">${확인.length}</span></h4>
+    ${확인.map(카드).join('') || '<div class="empty">없음</div>'}</div>
+    <div class="sec bad"><h4>🔴 고치는 중 <span class="tag t-new">${고침.length}</span><button class="mini" style="margin-left:auto;text-decoration:none;color:var(--accent);font-weight:700;padding:0" data-act="newIssue">＋ 적기</button></h4>
+    ${고침.map(줄).join('') || '<div class="empty">없음</div>'}</div>
+    ${보류.length ? `<button class="mini" data-act="holdToggle">⏸ 보류 ${보류.length} ${보류보기 ? '접기' : '보기'}</button>${보류보기 ? 보류.map(카드).join('') : ''}` : ''}
+    <button class="mini" data-act="doneToggle">✅ 해결됨 ${끝.length} ${완료보기 ? '접기' : '보기'}</button>
+    ${완료보기 ? 끝.map(줄).join('') : ''}
+    ${점검.length ? `<details class="claude"><summary>🤖 Claude 점검 ${점검.length} — Claude 가 나중에 스스로 볼 것</summary>${점검.map(x => `<div class="row"><div class="m">${esc(x.title || x.text)}<small>${x.checkDate ? '📅 ' + 날글(x.checkDate) + ' · ' : ''}${esc(x.fixed || '')}</small></div></div>`).join('')}</details>` : ''}
   </div>`;
 }
 function rApps() {
   let h = '', i = 0;
   APPS.forEach(([k, e, n], idx) => {
-    const 점 = 이슈().some(x => x.app === k && x.status !== 'done');
+    const 점 = 이슈().some(x => x.app === k && 사장카드(x) && x.status === 'check');
     h += `<button class="app" data-act="app" data-a="${k}" aria-pressed="${k === appSel}"><img src="icons/${k}.png" alt=""><span>${esc(n.replace(/\(.*\)/, ''))}${/\(/.test(n) ? `<small style="display:block;color:var(--muted);font-weight:600;font-size:13px">${esc(n.match(/\((.*)\)/)[1])}</small>` : ''}</span>${점 ? '<span class="dt"></span>' : ''}</button>`;
     if (idx % 2 === 1 && APPS.slice(idx - 1, idx + 1).some(a => a[0] === appSel)) h += 앱판(appSel);
     if (idx === APPS.length - 1 && idx % 2 === 0 && k === appSel) h += 앱판(appSel);   // 홀수 개일 때 마지막 한 장
   });
   return `<h2>쓰고 있는 앱</h2><div class="apps">${h}</div>
-    <p class="note">카드를 누르면 그 앱의 문제가 아래로 펼쳐집니다. ✓ 확인 끝 · ↩ 다시 문제 발생</p>`;
+    <p class="note">카드를 누르면 그 앱의 문제가 아래로 펼쳐집니다. ✅ 해결됨 · ↩ 아직 문제(한 줄 → Claude 에게) · ⏸ 보류</p>`;
 }
 /* 🗂 대화방 정리 (26-10-15) — 사장님: 「각 대화방에서 제목을 정하고 나오는 내용들을 정리를 해 두는 거지 …
    대제목은 제2의뇌에 나오게끔 하고 클릭 시 md 에 저장된 해당 내용들이 정리되어서 나오게끔」
@@ -434,7 +466,7 @@ function issueSheet(x, keep) {
     <textarea class="fld" id="iT" placeholder="무엇이 문제인지 · 고칠 것 한 줄">${esc(F.text)}</textarea>
     <label class="big sec" style="display:block;text-align:center">📷 스크린샷 ${F.photo ? '바꾸기' : '붙이기'}<input type="file" accept="image/*" id="iP" hidden></label>
     ${F.photo ? `<img class="ph" src="${F.photo}" alt="">` : ''}
-    ${x ? `<div class="lbl">상태</div><div class="chips">${[['new', '🔴 문제 발생'], ['check', '🔎 추적 확인'], ['done', '✅ 완료']].map(([k, l]) => `<button data-act="iSt" data-k="${k}" aria-pressed="${F.status === k || (k === 'new' && F.status === 'doing')}">${l}</button>`).join('')}</div>${F.note ? `<div class="note">🤖 ${esc(F.note)}</div>` : ''}` : ''}
+    ${x ? `<div class="lbl">상태</div><div class="chips">${[['new', '🔴 고치는 중'], ['check', '🔔 확인해 주세요'], ['hold', '⏸ 보류'], ['done', '✅ 해결됨']].map(([k, l]) => `<button data-act="iSt" data-k="${k}" aria-pressed="${F.status === k || (k === 'new' && F.status === 'doing')}">${l}</button>`).join('')}</div>${F.note ? `<div class="note">🤖 ${esc(F.note)}</div>` : ''}` : ''}
     <button class="big" data-act="saveIssue">${x ? '저장' : '넣기'}</button>${x ? '<button class="big sec" data-act="offIssue">빼기 (지우지 않음)</button>' : ''}`);
 }
 function noteSheet(x) {
@@ -510,6 +542,13 @@ document.addEventListener('click', async e => {
     case 'okIssue': await DB.put('issues', id, { status: 'done', doneAt: Date.now() }); return toast('✅ 확인 끝');
     case 'reopen': await DB.put('issues', id, { status: 'new', reopenAt: Date.now() }); return toast('🔴 다시 문제 발생으로');
     case 'doneToggle': 완료보기 = !완료보기; return render();
+    case 'holdToggle': 보류보기 = !보류보기; return render();
+    /* 📇 26-12-14 카드 버튼 셋 */
+    case 'iOk': await DB.put('issues', id, { status: 'done', doneAt: Date.now() }); return toast('✅ 해결됨');
+    case 'iHold': await DB.put('issues', id, { status: 'hold', holdAt: Date.now() }); return toast('⏸ 보류 — 아래 「보류」에 있습니다');
+    case 'iBack': { F = { id }; openSheet(`<h3>↩ 아직 문제</h3><p class="note" style="margin-top:0">무엇이 아직 안 되나요? 한 줄이면 됩니다 · 🎤 마이크로 말해도 됩니다. 다음에 Claude 가 맨 먼저 봅니다</p>
+      <textarea class="fld" id="bT" rows="3" placeholder="예: 토요일 아침에 또 경고가 왔어요"></textarea><button class="big" data-act="iBackGo">Claude 에게 돌려보내기</button>`); setTimeout(() => $('#bT') && $('#bT').focus(), 80); return; }
+    case 'iBackGo': { const t = $('#bT').value.trim(); if (!t) return toast('한 줄 적어 주세요'); await DB.put('issues', F.id, { status: 'new', back: t, backAt: Date.now() }); closeSheet(); return toast('↩ Claude 에게 돌려보냈습니다'); }
     case 'acc': { const k2 = b.dataset.pid, box = b.closest('.acc'); box.classList.toggle('open'); box.classList.contains('open') ? 열린.add(k2) : 열린.delete(k2); try { localStorage.setItem('brain-open', JSON.stringify([...열린])); } catch (_) {} return; }
     case 'topic': { const t = D.topics[id]; return openSheet(`<h3>${esc(t.title)}</h3><p class="note" style="margin:0 0 6px">${t.kind === '기록' ? '💭 기록' : '🎯 계획'} · 마지막 정리 ${esc(t.updated || '')}</p>${주제보기(t.md)}<button class="big sec" data-act="x" onclick="document.getElementById('ov').classList.remove('show')">닫기</button>`); }
     case 'planSpare': 예비 = !예비; return render();

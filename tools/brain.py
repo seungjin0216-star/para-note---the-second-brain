@@ -8,7 +8,20 @@
     python3 tools/brain.py issues --all           완료까지
     python3 tools/brain.py issue staff "내용"      문제 적기 (staff · owner · alba · home)
     python3 tools/brain.py doing <id>             작업 중으로
-    python3 tools/brain.py check <id> "바꾼 것"    🔎 확인해 주세요 + 🤖 한 줄  ← 고친 뒤 반드시
+    python3 tools/brain.py check <id> --title ".." --urgent high|low --fix ".." --how ".." --date YYYY-MM-DD --todo ".." [--raw ".."]
+                                                  🔔 확인해 주세요 카드  ← 고친 뒤 반드시 (26-12-14 카드 꼴 · 아래 「카드 쓰는 법」)
+    python3 tools/brain.py watch <app> --title ".." --fix ".." --how ".." --date YYYY-MM-DD [--raw ".."]
+                                                  🤖 Claude 점검 (내가 나중에 볼 것) — 사장님 목록엔 안 뜸 · 맨 아래 접힘
+    python3 tools/brain.py move_preview | move_apply    26-12-14 옛 42건을 새 꼴로 (한 번만 · ~/제2의뇌_이전/issues_move_2612.json)
+
+📇 카드 쓰는 법 (26-12-14 사장님 「컴퓨터 말투라서 내가 읽지 못해 앱을 안 씀」)
+   제목     한 줄 · 쉬운 말 · --urgent high(🔴 급함) / low(🟡 하면 좋음)
+   🔧 고친 것   사장님 눈에 보이는 결과로 (「무엇이 어떻게 보이게 됐나」)
+   👀 확인 방법  어느 앱 → 어느 화면 → 무엇을 보면 되나
+   📅 확인할 날  YYYY-MM-DD — 그날 아침 9시 사장님 폰 알림
+   🙋 사장님 할 일  한 줄 · 없으면 「없음」
+   자세히(--raw)  기술 원문 — 여기만 버전·도구·시트 칸 써도 됨 (다음 Claude 가 고칠 때 씀)
+   ⛔ 화면 칸에 쓰면 도구가 거절: 버전 번호(v35·@14·w9) · 도구 이름(솔라피·GAS·.env·clasp·Netlify·Firestore) · 시트 칸(J칸) · 영어 단어
     python3 tools/brain.py worry "고민 한 줄"       💭 맥북 대화에서 나온 고민 (from mac)
     python3 tools/brain.py solved <id> "어떻게 넘겼나"   고민 풀림
     python3 tools/brain.py log "메모 한 줄"          📝 (옛 · 쓰지 않음)
@@ -38,7 +51,41 @@ import requests
 from todo import Firestore, MAIN_UID
 
 APPS = {"staff": "🏪 매장통합앱(직원)", "owner": "👔 매장통합앱(사장)", "alba": "💵 알바비계산기", "home": "🏠 우리집", "brain": "🧠 제2의뇌"}
-ST = {"new": "새로", "doing": "작업 중", "check": "확인해 주세요", "done": "완료"}
+ST = {"check": "🔔 확인해 주세요", "new": "🔴 고치는 중", "doing": "🔴 고치는 중", "hold": "⏸ 보류", "done": "✅ 해결됨"}
+
+# ⛔ 사장님 화면 칸에 쓰면 안 되는 말 (26-12-14) — 자세히(raw)는 예외
+금지 = [(r"(?<![가-힣A-Za-z])[vVw]\d+", "버전 번호"), (r"@\d+", "버전 번호"), (r"솔라피|GAS|\.env|clasp|[Nn]etlify|[Ff]irestore|[Ss]olapi", "도구 이름"),
+        (r"[A-Z]{1,2}칸|[A-Z]열", "시트 칸"), (r"[A-Za-z]{3,}", "영어")]
+
+
+def 카드검사(칸들):
+    나쁜 = []
+    for 이름, 글 in 칸들.items():
+        if not str(글 or "").strip():
+            나쁜.append(f"「{이름}」 이 비었습니다 (없으면 「없음」)")
+            continue
+        for 식, 왜 in 금지:
+            m = re.search(식, re.sub(r"Claude|OK", "", str(글)))   # 사장님이 쓰는 말은 허용
+            if m:
+                나쁜.append(f"「{이름}」 에 {왜} 「{m.group(0)}」 — 사장님 눈높이 말로 (기술 원문은 --raw)")
+    if 나쁜:
+        raise SystemExit("❌ 카드 꼴을 어겼습니다 — 안 넣음\n   " + "\n   ".join(나쁜))
+
+
+def 옵션(a):
+    o, i = {}, 0
+    while i < len(a):
+        if a[i].startswith("--"):
+            o[a[i][2:]] = a[i + 1] if i + 1 < len(a) else ""
+            i += 2
+        else:
+            i += 1
+    return o
+
+
+def 날짜검사(d):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d or ""):
+        raise SystemExit("❌ --date 는 YYYY-MM-DD")
 
 
 def val(v):
@@ -173,13 +220,21 @@ def main():
             f = d["fields"]
             if get(f, "off") is True or (get(f, "status") == "done" and "--all" not in a):
                 continue
-            rows.append((get(f, "app"), get(f, "status", "new"), d["name"].split("/")[-1][:6], get(f, "text"), get(f, "note"), get(f, "back")))
-        for app in APPS:
-            xs = [r for r in rows if r[0] == app]
-            if xs:
-                print(f"\n▶ {APPS[app]}")
-                for _, s, i, t, n, back in sorted(xs, key=lambda r: list(ST).index(r[1]) if r[1] in ST else 9):
-                    print(f"   [{i}] {ST.get(s, s):8} {t}" + (f"   🤖 {n}" if n else "") + (f"   ↩ 사장님: {back}" if back else ""))
+            rows.append((get(f, "app"), get(f, "status", "new"), d["name"].split("/")[-1][:6], get(f, "title") or get(f, "text"),
+                         get(f, "fixed") or get(f, "note"), get(f, "back"), get(f, "kind") or "owner", get(f, "checkDate")))
+        되돌 = [r for r in rows if r[5] and r[1] in ("new", "doing")]
+        if 되돌:
+            print("\n↩ 사장님이 「아직 문제」라고 돌려보낸 것 — 먼저")
+            for r in 되돌:
+                print(f"   [{r[2]}] {APPS.get(r[0], r[0])} · {r[3]}   ↩ {r[5]}")
+        for 쪽, 제목 in (("owner", "사장님 카드"), ("claude", "🤖 Claude 점검 (사장님 화면엔 접힘)")):
+            print(f"\n━━ {제목}")
+            for app in APPS:
+                xs = [r for r in rows if r[0] == app and r[6] == 쪽]
+                if xs:
+                    print(f"\n▶ {APPS[app]}")
+                    for _, s, i, t, n, back, _k, cd in sorted(xs, key=lambda r: list(ST).index(r[1]) if r[1] in ST else 9):
+                        print(f"   [{i}] {ST.get(s, s):10} {t}" + (f"  📅 {cd}" if cd else "") + (f"\n{'':16}🔧 {n}" if n else ""))
         print(f"\n앱 판 {len(rows)}건")
     elif cmd == "issue":
         app, text = a[1], a[2]
@@ -190,8 +245,49 @@ def main():
         b.patch("brain_issues", b.find("brain_issues", a[1]), {"status": "doing", "upd": now})
         print("작업 중")
     elif cmd == "check":
-        b.patch("brain_issues", b.find("brain_issues", a[1]), {"status": "check", "note": a[2], "upd": now})
-        print("🔎 확인해 주세요로 바꿈")
+        # 📇 26-12-14 카드 꼴만 받음 — 옛 「check <id> "한 줄"」 은 거절
+        o = 옵션(a[2:])
+        if len(a) < 3 or not a[2].startswith("--"):
+            raise SystemExit("❌ 옛 꼴입니다. check <id> --title --urgent --fix --how --date --todo [--raw]  (맨 위 「카드 쓰는 법」)")
+        카드검사({"제목": o.get("title"), "고친 것": o.get("fix"), "확인 방법": o.get("how"), "사장님 할 일": o.get("todo")})
+        날짜검사(o.get("date"))
+        if o.get("urgent") not in ("high", "low"):
+            raise SystemExit("❌ --urgent high(🔴 급함) 또는 low(🟡 하면 좋음)")
+        b.patch("brain_issues", b.find("brain_issues", a[1]), {"status": "check", "title": o["title"], "urgent": o["urgent"], "fixed": o["fix"],
+                "how": o["how"], "checkDate": o["date"], "todo": o["todo"], "raw": o.get("raw", ""), "back": "", "upd": now})
+        print("🔔 확인해 주세요 카드로 바꿈 — " + o["date"] + " 아침 9시 사장님 알림")
+    elif cmd == "watch":
+        # 🤖 Claude 점검 — Claude 가 나중에 스스로 볼 것. 사장님 목록엔 안 뜸 (맨 아래 접힘) · 사장님 눈이 필요해지면 check 로 사장님 카드에
+        app, o = a[1], 옵션(a[2:])
+        if app not in APPS:
+            raise SystemExit(f"❌ 앱은 {', '.join(APPS)} 중 하나")
+        카드검사({"제목": o.get("title"), "고친 것": o.get("fix"), "확인 방법": o.get("how")})
+        날짜검사(o.get("date"))
+        print("🤖 점검 넣음", b.add("brain_issues", {"app": app, "kind": "claude", "status": "check", "urgent": "low", "title": o["title"], "fixed": o["fix"],
+              "how": o["how"], "checkDate": o["date"], "todo": "없음", "raw": o.get("raw", ""), "text": o["title"], "at": now, "from": "claude"})[:6])
+    elif cmd in ("move_preview", "move_apply"):
+        # 🗂 26-12-14 옛 42건 → 새 카드 꼴 (사장님 「전부 바꿔 · 그냥 바로 진행」) · 한 번만 · 옛 text·note 는 그대로 두고 raw 에도 복사
+        import json
+        src = os.path.expanduser("~/제2의뇌_이전/issues_move_2612.json")   # 저장소 밖 (이름·금액이 있어 공개 저장소에 안 둠)
+        new = json.load(open(src, encoding="utf-8"))
+        docs = {d["name"].split("/")[-1]: d for d in b.list("brain_issues")}
+        n = 0
+        for short, c in new.items():
+            hit = [k for k in docs if k.startswith(short)]
+            if len(hit) != 1:
+                print(f"   ⚠️ [{short}] 못 찾음 — 건너뜀"); continue
+            f = docs[hit[0]]["fields"]
+            if get(f, "movedAt"):
+                print(f"   · [{short}] 이미 옮김"); continue
+            카드검사({"제목": c["title"], "고친 것": c["fixed"], "확인 방법": c["how"], "사장님 할 일": c["todo"]})
+            원문 = "\n".join(x for x in [get(f, "text"), ("🤖 " + get(f, "note")) if get(f, "note") else "", ("↩ " + get(f, "back")) if get(f, "back") else ""] if x)
+            print(f"   [{short}] {ST.get(get(f, 'status'), get(f, 'status'))} → {ST[c['status']]} · {'🤖' if c['kind'] == 'claude' else '🙋'} {c['title']}")
+            if cmd == "move_apply":
+                b.patch("brain_issues", hit[0], {**c, "raw": 원문, "back": "", "movedAt": now}); n += 1
+        print(f"\n{'옮김 ' + str(n) + '건' if cmd == 'move_apply' else '미리보기 — 아무것도 안 바꿈'}")
+    elif cmd == "done":   # 26-11-07 사장님이 「완료 처리해줘」 한 것만
+        b.patch("brain_issues", b.find("brain_issues", a[1]), {"status": "done", "note": a[2] if len(a) > 2 else "사장님 완료", "upd": now})
+        print("✅ 완료로 바꿈")
     elif cmd == "worry":
         print("💭 남김", b.add("brain_notes", {"kind": "worry", "text": a[1], "at": now, "solved": False, "from": "mac"})[:6])
     elif cmd == "solved":

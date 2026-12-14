@@ -88,6 +88,17 @@ export default async () => {
       const [fd, ft] = a.split('T');
       if (울릴때(fd, hm2min(ft))) jobs.push(once(`brain_${e.id}_${a}`, () => push(db, ['me'], `🔔 ${e.title}`, `${e.date.slice(5).replace('-', '/')} ${e.time || '종일'}`, `brain-${e.id}`, '/brain/')));
     }
+    /* 📇 26-12-14 앱 문제 카드 — 사장님 「확인할 날 아침 9시에 알림 · 7일 넘게 안 누른 카드는 묶어서 한 번」 (주 1번 = 월요일 9시)
+       「확인해 주세요」(status check) 이고 사장님 카드(kind 'claude' 아님)만 · 누르면 /brain/ */
+    const iss = (await db.collection(`users/${uid}/brain_issues`).get()).docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(x => !x.off && x.status === 'check' && x.kind !== 'claude');
+    if (now.min >= 9 * 60 && now.min < 9 * 60 + 10) {
+      for (const x of iss.filter(x => x.checkDate === today))
+        jobs.push(once(`issue_${x.id}_${today}`, () => push(db, ['me'], `🔔 오늘 볼 것 · ${x.title || x.text}`, x.how && x.how !== '없음' ? `👀 ${x.how}` : '제2의뇌 → 앱에서 ✅ / ↩ / ⏸', `issue-${x.id}`, '/brain/')));
+      const 주 = new Date(Date.parse(today + 'T00:00:00Z')).getUTCDay() === 1;
+      const 묵은 = iss.filter(x => Date.now() - Math.max(Number(x.upd) || 0, Number(x.movedAt) || 0, Number(x.at) || 0) > 7 * 864e5);
+      if (주 && 묵은.length) jobs.push(once('issue_stale', () => push(db, ['me'], `📱 일주일 넘게 기다리는 확인 ${묵은.length}건`, 묵은.slice(0, 3).map(x => x.title || x.text).join(' · ') + (묵은.length > 3 ? ' …' : ''), 'issue-stale', '/brain/')));
+    }
   } catch (err) { console.log('제2의뇌 알림 못 함: ' + err.message); }
 
   /* 📚 공부 — 사장님 「주 1회 쉬는 것까지는 괜찮으나 2회 이상 쉬면 안 되게 · 하루 4시간」

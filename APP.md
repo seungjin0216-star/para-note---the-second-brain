@@ -2,7 +2,7 @@
 
 > **이 파일은 AI 가 읽는 것입니다.** 사장님은 보지 않습니다.
 > ⚠️ **여기는 사장님 것입니다.** AI 가 끝낸 작업 기록을 넣으면 사장님이 앱을 안 엽니다. 3번 참조.
-> 갱신: 2026-09-27
+> 갱신: 2026-12-14
 
 ---
 
@@ -19,6 +19,38 @@
 | 🔧 문제 기록 | §5 |
 
 ---
+
+## 📇 26-12-14 앱 문제 카드 — 🔴 Claude 가 카드 쓰는 법 (반드시)
+
+사장님: 「지금 문제 기록이 컴퓨터 말투(버전 번호·도구 이름·시트 칸)라서 내가 읽지 못해 앱을 안 씀」
+        「Claude 점검 메모가 내 목록에 섞여 있고, 확인해 주세요가 15건 쌓여만 있음」
+흐름 (사장님이 정함) ① 문제가 생기면 ＋ 로 한 줄 ② Claude 가 고친 뒤 카드 ③ 사장님이 ✅ 해결됨 / ↩ 아직 문제 / ⏸ 보류
+
+```
+고친 뒤     python3 tools/brain.py check <id> --title ".." --urgent high|low --fix ".." --how ".." --date YYYY-MM-DD --todo ".." [--raw ".."]
+나중에 볼 것  python3 tools/brain.py watch <app> --title ".." --fix ".." --how ".." --date YYYY-MM-DD [--raw ".."]   ← 🤖 Claude 점검 (사장님 화면엔 맨 아래 접힘)
+일 시작 때    python3 tools/brain.py issues   ← 「↩ 사장님이 돌려보낸 것」이 맨 위 · 그것부터
+
+제목        한 줄 · 쉬운 말 · 🔴 급함(high) / 🟡 하면 좋음(low)
+🔧 고친 것   사장님 눈에 보이는 결과로 — 「무엇이 어떻게 보이게 됐나」
+👀 확인 방법  어느 앱 → 어느 화면 → 무엇을 보나
+📅 확인할 날  그날 아침 9시 사장님 폰 알림 (home-cron) · 「확인해 주세요」가 7일 넘으면 월요일 9시 묶어서 한 번
+🙋 사장님 할 일  한 줄 · 없으면 「없음」
+자세히(--raw)  기술 원문 — 여기만 버전·도구·시트 칸 (다음 Claude 가 고칠 때)
+⛔ 화면 칸에 쓰면 brain.py 가 거절: 버전 번호(v35·@14·w9) · 도구 이름(솔라피·GAS·.env·clasp·Netlify·Firestore) · 시트 칸(J칸) · 영어 (Claude·OK 는 됨)
+⛔ 옛 꼴 「check <id> "한 줄"」 은 거절됨
+```
+
+```
+데이터 brain_issues 새 칸   title · urgent · fixed · how · checkDate · todo · raw · kind(owner|claude) · status(new|doing|check|hold|done) · back(↩ 한 줄) · backAt · holdAt · movedAt
+       옛 text · note 는 지우지 않음 (raw 에도 복사)
+옮김   26-12-14 옛 42건 → 새 꼴 (move_preview → move_apply · 사장님 「전부 바꿔 · 바로 진행」)
+       원본 ~/제2의뇌_이전/issues_move_2612.json — ⚠️ 저장소 밖 (이름·금액이 있음 · 저장소 공개)
+화면   앱 탭 → 앱 카드: 🔔 확인해 주세요(카드 꼴 · 버튼 셋) → 🔴 고치는 중 → ⏸ 보류(접힘) → ✅ 해결됨(접힘) → 🤖 Claude 점검(접힘)
+       빨간 점은 「확인해 주세요」만 셈 (Claude 점검·보류는 안 셈)
+스크린샷 지금처럼 (사장님 「스크린샷은 취소 · 필요 없음」 = 바꿀 것 없음)
+참고   사장님이 본 Claude Duet (먼저 말을 거는 Claude 일꾼) — 그 「Claude 가 먼저 챙겨 묻는」 느낌을 9시 알림·버튼 셋으로
+```
 
 ## 🆕 2026-10-14 — 새 화면 /brain/ (지금 본체)
 
