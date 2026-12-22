@@ -490,8 +490,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ═════════════ 데이터 ═════════════ */
-const COLS = ['meds', 'medLogs', 'events', 'food', 'routines', 'workLogs', 'chores', 'msgs', 'study', 'studyLogs', 'cheers', 'paper'];   // msgs = ✉️ 어명 (26-10-06) · study·studyLogs·cheers = 📚 (26-10-29)
-const D = { members: {}, meds: {}, medLogs: {}, events: {}, food: {}, routines: {}, workLogs: {}, chores: {}, choreLogs: {}, subs: {}, msgs: {}, study: {}, studyLogs: {}, cheers: {}, paper: {} };   // choreLogs·subs 는 쓰기만 (화면은 안 읽음)
+const COLS = ['meds', 'medLogs', 'events', 'food', 'routines', 'workLogs', 'chores', 'msgs', 'study', 'studyLogs', 'cheers', 'paper', 'studyMe', 'goals'];   // msgs = ✉️ 어명 (26-10-06) · study·studyLogs·cheers = 📚 (26-10-29)
+const D = { members: {}, meds: {}, medLogs: {}, events: {}, food: {}, routines: {}, workLogs: {}, chores: {}, choreLogs: {}, subs: {}, msgs: {}, study: {}, studyLogs: {}, cheers: {}, paper: {}, studyMe: {}, goals: {} };   // choreLogs·subs 는 쓰기만 (화면은 안 읽음)
 let ME = null;            // 이 폰 주인 'me' | 'her'
 let USER = null;          // 로그인 정보
 let ROLE = ls.get('home-role', null);   // 'tab' = 거실 탭(둘 다 체크) · 'phone'
@@ -565,6 +565,7 @@ function seedStudy() {
   [['fa', 1, 24, 9], ['fa', 2, 4, 6], ['fa', 2, 6, 2], ['ca', 1, 7, 4], ['tx', 1, 5, 1]].forEach(([book, round, unit, d], n) => {
     const s = C.addDays(sd, -d); D.studyLogs['l' + n] = { id: 'l' + n, book, round, unit, at: at(s, 18, n), date: s, by: 'her' };
   });
+  D.studyMe = {}; [1, 2, 4].forEach(i => { const s = C.addDays(sd, -i); D.studyMe[s] = { date: s, sessions: [{ in: at(s, 14), out: at(s, 15, 10 * i) }] }; });
   D.paper = { me: { id: 'me', at: Date.now() - 1800e3, notes: 9, days: { [sd]: { ok: 6, ng: 2, sec: 5400 } },
     waku: [{ subj: '재무회계', t: '제04장 차입원가', br: [['적격자산인가?', 'g', 1, ''], ['자본화 기간', 'y', 1, '중단 기간은 뺀다'], ['연평균지출액', 'w', 0, ''], ['특정차입금', 'r', 2, '운용수익을 꼭 뺀다'], ['일반차입금', 'r', 1, ''], ['외화차입금 · 기타', 'w', 0, '']].map(([t, s, n, m]) => ({ t, s, n, m })) }],
     due: [{ l: '재무 4장 · 5번', d: sd }, { l: '재무 4장 · 8번', d: C.addDays(sd, 4) }] } };
@@ -597,7 +598,7 @@ function startLive() {
     ME = Object.keys(D.members).find(k => (D.members[k].email || '').toLowerCase() === email) || null;
     render();
   }, fail));
-  const since = { medLogs: C.addDays(today, -2), workLogs: C.addDays(today, -70), msgs: C.addDays(today, -7), study: C.addDays(today, -70), cheers: C.addDays(today, -14) };   // studyLogs 는 전부 (회독 계산에 처음부터 필요)
+  const since = { medLogs: C.addDays(today, -2), workLogs: C.addDays(today, -70), msgs: C.addDays(today, -7), study: C.addDays(today, -70), studyMe: C.addDays(today, -70), cheers: C.addDays(today, -14) };   // studyLogs 는 전부 (회독 계산에 처음부터 필요)
   COLS.forEach(n => {
     const q = since[n] ? F.query(col(n), F.where('date', '>=', since[n])) : col(n);
     unsubs.push(F.onSnapshot(q, s => { const o = {}; s.forEach(d => { o[d.id] = { id: d.id, ...d.data() }; }); D[n] = o; schedule(); }, fail));
@@ -905,16 +906,57 @@ let stWk = 0;   // 주간 리포트 — 0 이번 주 · -1 지난주 …
 const 공부자 = () => !isTab() && ME === 'her';
 const 응원자 = () => !isTab() && !!ME;
 /** 지금 열려 있는 공부 — 오늘 것, 없으면 「끝」을 안 누른 어제 것 (새벽 5시 넘어 끝내도 어제로 닫힘 · 서버와 같음) */
-function 열린공부() {
-  const sd = S.stDay();
-  if (S.isOpen(D.study[sd])) return { day: sd, doc: D.study[sd] };
+function 열린공부(w = 'her') {
+  const sd = S.stDay(), T = w === 'me' ? D.studyMe : D.study;
+  if (S.isOpen(T[sd])) return { day: sd, doc: T[sd] };
   const y = C.addDays(sd, -1);
-  if (S.isOpen(D.study[y])) return { day: y, doc: D.study[y], yesterday: true };
+  if (S.isOpen(T[y])) return { day: y, doc: T[y], yesterday: true };
   return null;
 }
 const 책색 = k => (S.bookOf(k) || {}).c || '#94a3b8';
 const 단원이름 = (k, u) => { const b = S.bookOf(k), x = b && b.units[u - 1]; return x ? (x.s ? x.s + ' · ' : '') + x.t : ''; };
-function rStudy() {
+/* ═════════════ 🚪 방 (26-12-23) ═════════════
+   사장님 「박나은과 장승진이 별도로 공부를 진행함 … 박나은은 2차준비고 장승진은 1차준비」 「장승진만 모든걸 볼 수 있게끔」
+   열면 내 방이 먼저 · 옆 칸이 상대 방. 박나은 방 = 2차(rHer · 옛 공부 화면 그대로) · 장승진 방 = 1차(rMe)
+   보이는 범위 — 장승진 폰: 둘 다 전부 · 박나은 폰: 장승진 것은 시간·문제 수·와꾸 색만 (내 한 줄·다시 풀 문제는 안 보임)
+   ⚠️ 화면에서만 가림 — 저장소 규칙은 두 사람 다 읽을 수 있음 (비밀이 아니라 화면 정리) · 박나은 방에 「장승진이 다 봄」을 적어 둠 */
+let 방 = null;
+const 지금방 = () => 방 || (!isTab() && ME === 'me' ? 'me' : 'her');
+const 다보임 = w => ME === 'me' || ME === w;
+const 방탭 = () => `<div class="seg" style="margin:0 0 14px">${(ME === 'me' ? ['me', 'her'] : ['her', 'me']).map(w => `<button class="${지금방() === w ? 'on' : ''}" data-act="room" data-v="${w}">${esc(이름(w))} · ${w === 'me' ? '1차' : '2차'}</button>`).join('')}</div>`;
+function rStudy() { return 지금방() === 'me' ? rMe() : rHer(); }
+/* 1차 과목 — 26-12-23 사장님 「장승진 토익패스했고, 선택법은 행정소송법 … 아직 세법,회계만하고있어」 · 목차는 사진을 받으면 */
+const 일차과목 = [['회계학개론', 'on'], ['세법학개론', 'on'], ['재정학', 'later'], ['행정소송법', 'later'], ['토익', 'pass']];
+const 목표 = () => (D.goals || {}).me || {};
+function rMe() {
+  const sd = S.stDay(), now = Date.now(), 나 = !isTab() && ME === 'me', open = 열린공부('me'), min = S.dayMin(D.studyMe[sd], now), g = 목표();
+  const p = D.paper.me, 푼 = s => { const d = ((p && p.days) || {})[s]; return d ? d.ok + d.ng : 0; }, q = 푼(sd);
+  const 막대 = (v, max, 글) => `<div class="goal"><i style="width:${Math.min(100, Math.round(v / max * 100))}%"></i></div><div class="goal-t"><span>${글}</span><span>${v >= max ? '🎉 달성' : ''}</span></div>`;
+  const hero = `<section class="card hero">
+      <div class="now">${open ? `<span class="live"></span>${open.yesterday ? '어제부터 ' : ''}공부 중 · ${S.hm(open.doc.sessions[open.doc.sessions.length - 1].in)}부터` : min ? '오늘 공부 끝' : '오늘 아직 시작 전'}</div>
+      <div class="big num">${S.dur(min)}<small>· 연습장 ${q}문제</small></div>
+      ${g.min ? 막대(min, g.min, `시간 목표 ${S.dur(g.min)}`) : ''}${g.q ? 막대(q, g.q, `문제 목표 ${g.q}문제`) : ''}
+      ${나 ? `<div class="stbtns">${open ? `<button class="btn stop" data-act="stOut">■ 공부 끝</button>` : `<button class="btn go" data-act="stIn">▶ 공부 시작</button>`}<button class="btn prog" data-act="goalNew">🎯 ${g.min || g.q ? '목표 바꾸기' : '하루 목표 정하기'}</button></div>`
+        : !isTab() && ME === 'her' ? `<div class="stbtns"><button class="btn cheer" data-act="cheerNew">📣 ${esc(이름('me'))}에게 응원 보내기</button></div>` : ''}
+      ${open && open.yesterday ? `<p class="wk-note">⚠️ 어제 「공부 끝」을 안 눌렀어요 — 지금 누르면 어제 공부로 닫힙니다</p>` : ''}
+    </section>`;
+  const ws = C.addDays(S.weekStart(sd), 7 * stWk), days = Array.from({ length: 7 }, (_, i) => { const s = C.addDays(ws, i); return { s, min: S.dayMin(D.studyMe[s], s === sd ? now : 0), q: 푼(s) }; });
+  const 한날 = days.filter(d => d.min || d.q);
+  const week = `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">🗓</span><div><h3>${stWk === 0 ? '이번 주' : stWk === -1 ? '지난주' : `${+ws.slice(5, 7)}/${+ws.slice(8)} 주`}</h3><p>공부 ${한날.length}일 · ${S.dur(days.reduce((n, d) => n + d.min, 0))} · ${days.reduce((n, d) => n + d.q, 0)}문제</p></div></div>
+      <div class="acts"><button class="btn sec sm" data-act="stWk" data-d="-1">‹</button>${stWk < 0 ? `<button class="btn sec sm" data-act="stWk" data-d="1">›</button>` : ''}</div></div>
+      <div class="wk">${days.map(d => `<div class="wd ${d.s > sd ? 'future' : (g.min || g.q) && (!g.min || d.min >= g.min) && (!g.q || d.q >= g.q) ? 'ok' : ''}${d.s === sd ? ' today' : ''}"><b>${C.DAY[C.wdOf(d.s)]} ${+d.s.slice(8)}</b><span class="num">${d.min >= 60 ? (d.min / 60).toFixed(1) : d.min >= 1 ? Math.round(d.min) + '분' : '–'}</span><small>${d.q ? d.q + '문제' : ''}</small></div>`).join('')}</div>
+      <p class="wk-note">${g.min || g.q ? '목표를 채운 날이 초록' : '목표를 정하면 채운 날이 초록으로 바뀝니다'}</p></section>`;
+  const subj = `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">📖</span><div><h3>1차 과목</h3><p>지금은 회계와 세법만</p></div></div></div>
+      ${일차과목.map(([t, s]) => `<div class="lg" style="--k:${s === 'on' ? '#818cf8' : s === 'pass' ? '#34d399' : '#475569'}"><i></i><span>${t}</span><small>${s === 'on' ? '공부 중' : s === 'pass' ? '✓ 통과' : '나중에'}</small></div>`).join('')}</section>`;
+  return { body: head('📚', '세무사 합격비법', `${C.label(sd)} · ${esc(이름('me'))}의 1차 준비`, '', 'm-study') + 방탭()
+    + `<div class="sgrid"><div style="display:flex;flex-direction:column;gap:14px">${hero}${week}</div><div style="display:flex;flex-direction:column;gap:14px">${rPaper(sd, 'me')}${subj}</div></div>` };
+}
+function goalSheet() {
+  const 줄 = (k, t, v) => `<div class="lbl">${t}</div><div class="stp"><button class="btn sec sm" data-act="goalStep" data-k="${k}" data-d="-1">－</button><b class="num" style="min-width:110px">${v}</b><button class="btn sec sm" data-act="goalStep" data-k="${k}" data-d="1">＋</button></div>`;
+  return `<h2>🎯 하루 목표</h2>${줄('min', '공부 시간', F.min ? S.dur(F.min) : '안 정함')}${줄('q', '연습장에서 푼 문제', F.q ? F.q + '문제' : '안 정함')}
+    <div class="row2"><button class="btn sec" data-act="close">닫기</button><button class="btn" data-act="goalSave">정하기</button></div>`;
+}
+function rHer() {
   const sd = S.stDay(), now = Date.now(), doc = D.study[sd], open = 열린공부(), min = S.dayMin(doc, now), nm = 이름('her');
   const 받은응원 = Object.values(D.cheers || {}).filter(x => x.to === ME).sort((a, b) => (b.at || 0) - (a.at || 0));
   const 오늘응원 = 받은응원.find(x => x.date === today || now - (x.at || 0) < 12 * 3600e3);
@@ -972,24 +1014,25 @@ function rStudy() {
   const cheers = Object.values(D.cheers || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 6);
   const cheerCard = `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">📣</span><h3>응원</h3></div>${응원자() ? `<button class="add" style="background:#be185d" data-act="cheerNew">${공부자() ? '💌 답장' : '＋ 응원'}</button>` : ''}</div>
       ${cheers.map(x => `<div class="lg" style="--k:${x.from === 'me' ? 'var(--me)' : 'var(--her)'}"><i></i><span><b>${esc(이름(x.from))}</b> ${esc(x.text)}</span><small>${C.label(x.date || today)} ${S.hm(x.at)}</small></div>`).join('') || empty('아직 응원이 없어요')}</section>`;
-  const body = head('📚', '세무사 합격비법', `${C.label(sd)} · 하루 4시간 · 쉬는 날은 주 1번까지`, '', 'm-study')
-    + `<div class="sgrid"><div style="display:flex;flex-direction:column;gap:14px">${hero}${rPaper(sd)}${week}${report}</div><div style="display:flex;flex-direction:column;gap:14px">${rounds}${logCard}${cheerCard}</div></div>`;
+  const body = head('📚', '세무사 합격비법', `${C.label(sd)} · 하루 4시간 · 쉬는 날은 주 1번까지`, '', 'm-study') + 방탭()
+    + `<div class="sgrid"><div style="display:flex;flex-direction:column;gap:14px">${hero}${rPaper(sd, 'her')}${week}${report}</div><div style="display:flex;flex-direction:column;gap:14px">${rounds}${logCard}${cheerCard}</div></div>`;
   return { body };
 }
 /* ✏️ 연습장 (26-12-22) — 아이패드 연습장이 보낸 요약 (homes/main/paper/{me|her}) · 여기서는 보기만
    사장님 「연습장과 잇는 방법으로 가자」 · 다시 풀 문제는 그날 아침 8시에 본인 폰으로 알림 (home-cron) */
 const PAPER_URL = 'https://seungjin0216-star.github.io/store-app/paper/';
-function rPaper(sd) {
+function rPaper(sd, w) {
   const 짧은날 = s => `${+s.slice(5, 7)}/${+s.slice(8)}`, 색 = { r: '#fb7185', y: '#fbbf24', g: '#34d399', w: '#475569' }, 말 = { r: '약함', y: '굳는 중', g: '단단', w: '오답 없음' };
-  const one = w => { const p = D.paper[w]; if (!p) return '';
-    const d = (p.days || {})[sd] || { ok: 0, ng: 0, sec: 0 }, due = (p.due || []).filter(x => x.d <= today), 다음 = (p.due || []).find(x => x.d > today);
+  const full = 다보임(w), one = w => { const p = D.paper[w]; if (!p) return '';
+    const d = (p.days || {})[sd] || { ok: 0, ng: 0, sec: 0 }, due = !full ? [] : (p.due || []).filter(x => x.d <= today), 다음 = full && (p.due || []).find(x => x.d > today);
     return `<div class="pp"><div class="pp-h"><b>${esc(이름(w))}</b><small>${C.label(C.kst(new Date(p.at)).date)} ${S.hm(p.at)}에 받음</small></div>
       <div class="rp"><div><b class="num">${d.ok + d.ng}</b><small>오늘 넘긴 문제</small></div><div class="${d.ng ? 'bad' : ''}"><b class="num">${d.ng}</b><small>오늘 오답</small></div><div><b class="num">${S.dur(d.sec / 60)}</b><small>잰 시간</small></div></div>
       ${due.length ? `<p class="wk-note">🔁 <b>오늘 다시 풀 문제 ${due.length}개</b> — ${due.slice(0, 6).map(x => esc(x.l)).join(', ')}${due.length > 6 ? ' …' : ''}</p>` : 다음 ? `<p class="wk-note">🔁 다음에 다시 풀 문제 ${짧은날(다음.d)} — ${esc(다음.l)}</p>` : ''}
-      ${(p.waku || []).map(k => `<div class="pp-w"><b>🗺 ${esc(k.subj)} ${esc(k.t)}</b>${(k.br || []).map(b => `<div class="pp-b" style="--k:${색[b.s] || 색.w}"><i></i><span>${esc(b.t)}${b.m ? `<small>${esc(b.m)}</small>` : ''}</span><em>${말[b.s] || ''}${b.n ? ` · 오답 ${+b.n}` : ''}</em></div>`).join('')}</div>`).join('')}</div>`; };
-  const 몸 = [ME, ME === 'me' ? 'her' : 'me'].filter(Boolean).map(one).join('');
-  return `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">✏️</span><div><h3>연습장</h3><p>아이패드에서 푼 것이 저절로 들어옵니다</p></div></div>${응원자() ? `<button class="add" data-act="paperCode">🔗 연습장 잇기</button>` : ''}</div>
-    ${몸 || empty('아직 이어진 연습장이 없어요 — 폰에서 「연습장 잇기」를 눌러 주세요')}
+      ${(p.waku || []).map(k => `<div class="pp-w"><b>🗺 ${esc(k.subj)} ${esc(k.t)}</b>${(k.br || []).map(b => `<div class="pp-b" style="--k:${색[b.s] || 색.w}"><i></i><span>${esc(b.t)}${full && b.m ? `<small>${esc(b.m)}</small>` : ''}</span><em>${말[b.s] || ''}${b.n ? ` · 오답 ${+b.n}` : ''}</em></div>`).join('')}</div>`).join('')}</div>`; };
+  const 몸 = one(w);
+  return `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">✏️</span><div><h3>연습장</h3><p>아이패드에서 푼 것이 저절로 들어옵니다</p></div></div>${!isTab() && ME === w ? `<button class="add" data-act="paperCode">🔗 연습장 잇기</button>` : ''}</div>
+    ${몸 || empty(ME === w ? '아직 이어진 연습장이 없어요 — 「연습장 잇기」를 눌러 주세요' : '아직 이어진 연습장이 없어요')}
+    ${ME === 'her' && w === 'her' ? `<p class="wk-note">👀 여기 있는 것은 ${esc(이름('me'))}도 모두 볼 수 있어요</p>` : ''}
     <a class="pp-a" href="${PAPER_URL}" target="_blank" rel="noopener">✏️ 연습장 열기 (아이패드)</a></section>`;
 }
 /* 📚 여기까지 했다 — 책 → 단원 (몇 회독째) */
@@ -1281,6 +1324,7 @@ function drawSheet() {
       <div class="pcode num">${esc(F.code.slice(0, 4))} ${esc(F.code.slice(4))}</div>
       <p class="wk-note">10분 동안만, 한 번만 쓸 수 있습니다. 이 아이패드에서 푼 것은 <b>${esc(이름(ME))}</b>의 기록으로 들어갑니다.</p>
       <div class="row2"><button class="btn" data-act="close">닫기</button></div>`;
+  } else if (sheetKind === 'goal') { h = goalSheet();
   } else if (sheetKind === 'cheer') { h = cheerSheet();
   } else if (sheetKind === 'rename') {
     h = `<h2>이름 바꾸기</h2><input class="field" data-in="name" value="${esc(F.name)}"><div class="row2"><button class="btn" data-act="renameSave">저장</button></div>`;
@@ -1440,16 +1484,21 @@ document.addEventListener('click', async e => {
       closeSheet(); return toast('🧹 저장했습니다'); }
     case 'chOff': { const cid = F.id; await DB.put('chores', cid, { off: true }); closeSheet(); return toast('뺐습니다', () => DB.put('chores', cid, { off: false })); }
     /* 📚 공부 (26-10-29) — 시작·끝은 서버가 시각을 찍음 · 미리보기만 이 브라우저에서 study.js 로 */
-    case 'stIn': case 'stOut': { if (!공부자()) return toast('박나은 폰에서만 찍을 수 있어요');
-      b.disabled = true; const kind = a === 'stIn' ? 'in' : 'out', 열림 = 열린공부();
-      if (DEMO) { const at = Date.now(), o = kind === 'out' && 열린공부(), day = o ? o.day : S.stDay(at), r = S.applySt(D.study[day], kind, at);
+    case 'room': 방 = b.dataset.v; stWk = 0; return render();
+    case 'goalNew': return openSheet('goal', { min: 목표().min || 0, q: 목표().q || 0 });
+    case 'goalStep': { const k = b.dataset.k, 칸 = k === 'min' ? 30 : 5; F[k] = Math.min(k === 'min' ? 900 : 300, Math.max(0, (+F[k] || 0) + 칸 * +b.dataset.d)); return drawSheet(); }
+    case 'goalSave': await DB.put('goals', 'me', { min: +F.min || 0, q: +F.q || 0, at: Date.now() }); closeSheet(); return toast('🎯 목표를 정했습니다');
+    case 'stIn': case 'stOut': { if (isTab() || !ME) return toast('본인 폰에서만 찍을 수 있어요');
+      const 책상 = ME === 'me' ? 'studyMe' : 'study';
+      b.disabled = true; const kind = a === 'stIn' ? 'in' : 'out', 열림 = 열린공부(ME);
+      if (DEMO) { const at = Date.now(), o = kind === 'out' && 열린공부(ME), day = o ? o.day : S.stDay(at), r = S.applySt(D[책상][day], kind, at);
         if (r.err) { b.disabled = false; return toast('⚠️ ' + r.err); }
-        await DB.put('study', day, { ...r.doc, date: day });
+        await DB.put(책상, day, { ...r.doc, date: day });
       } else { const r = await api({ a: a });
         if (!r.ok) { b.disabled = false; return toast('⚠️ ' + (r.error || '못 찍었어요 — 다시 눌러 주세요')); } }
-      if (kind === 'in') return toast(`📚 ${C.kst().time} 공부 시작! ${이름('me')}에게 알렸어요`);
+      if (kind === 'in') return toast(`📚 ${C.kst().time} 공부 시작!${ME === 'her' ? ` ${이름('me')}에게 알렸어요` : ''}`);
       const m = 열림 ? S.dayMin(열림.doc, Date.now()) : 0;   // ⚠️ 실제는 서버 기록이 화면에 늦게 옴 → 누르기 전 것으로 셈
-      return toast(`🌙 수고했어요! 오늘 ${S.dur(m)}${m >= S.MIN_DAY ? ' — 🎉 4시간 달성' : ''}`); }
+      return toast(`🌙 수고했어요! 오늘 ${S.dur(m)}${ME === 'her' && m >= S.MIN_DAY ? ' — 🎉 4시간 달성' : ''}`); }
     case 'stLog': { const last = Object.values(D.studyLogs || {}).sort((x, y) => (y.at || 0) - (x.at || 0))[0];
       return openSheet('stLog', 진도판(last ? last.book : 'fa')); }
     case 'stBook': F = 진도판(b.dataset.v); return drawSheet();

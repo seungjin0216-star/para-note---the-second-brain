@@ -6,7 +6,7 @@
      POST {a:'workout', token, who}   운동 다 함 → 상대 + 탭에 알림 (하루 한 번)
      POST {a:'test', token}           내 폰으로 시험 알림
      📚 26-10-29 세무사 박나은 (공부)
-     POST {a:'stIn'|'stOut', token}   공부 시작·끝 — 박나은(her) · 시각은 서버가 찍음
+     POST {a:'stIn'|'stOut', token}   공부 시작·끝 — 박나은 study · 장승진 studyMe · 시각은 서버가 찍음
      ✏️ 26-12-22 연습장 잇기 (연습장은 다른 주소 github.io 라 구글 로그인 대신 짝짓기 번호)
      POST {a:'paperCode', token}      로그인한 사람의 번호 8자리 (10분 · 한 번)
      POST {a:'paperPair', code}       번호 → 그 아이패드 전용 표(토큰) · 서버에는 표의 지문(sha256)만 남김
@@ -123,17 +123,18 @@ async function handle(req) {
     /* 📚 공부 시작·끝 (26-10-29) — 사장님: 「공부 서로서로 같이 하는 용도 · 응원하는 사람이 있다」
        시각은 서버가 찍음 · 시작·끝마다 응원하는 사람 폰에 알림 */
     if (['stIn', 'stOut'].includes(body.a)) {
-      if (who !== 'her') return J({ ok: false, error: '박나은 폰에서만 찍을 수 있어요' }, 403);
+      const T = who === 'me' ? 'studyMe' : 'study';   // 26-12-23 장승진(1차)도 — 기록은 따로
       const kind = body.a === 'stIn' ? 'in' : 'out', at = Date.now();
-      let day = stDay(at), ref = db.doc(`${HOME}/study/${day}`), doc = (await ref.get()).data() || { date: day, sessions: [] };
+      let day = stDay(at), ref = db.doc(`${HOME}/${T}/${day}`), doc = (await ref.get()).data() || { date: day, sessions: [] };
       if (kind === 'out' && !isOpen(doc)) {   // 새벽 5시 넘어 퇴근 — 어제 것을 닫음
-        const y = new Date(Date.parse(day + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), yr = db.doc(`${HOME}/study/${y}`), yd = (await yr.get()).data();
+        const y = new Date(Date.parse(day + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), yr = db.doc(`${HOME}/${T}/${y}`), yd = (await yr.get()).data();
         if (isOpen(yd)) { day = y; ref = yr; doc = yd; }
       }
       const r = applySt(doc, kind, at);
       if (r.err) return J({ ok: false, error: r.err }, 400);
       r.doc.date = day;
       await ref.set(r.doc);
+      if (who === 'me') return J({ ok: true, at, day });   // 장승진 시작·끝은 상대에게 알림 안 보냄 (알림 줄이기)
       const m = await members(db), nm = nameOf(m, 'her');
       const 글 = kind === 'in' ? [`📚 ${nm} 공부 시작 ${hm(at)}`, '응원 한마디 보내 주세요 📣'] : [`🌙 ${nm} 공부 끝 ${hm(at)}`, `오늘 ${dur(dayMin(r.doc))} — 수고했다고 말해 주세요`];
       await push(db, ['me'], 글[0], 글[1], `study-${kind}`).catch(() => {});
