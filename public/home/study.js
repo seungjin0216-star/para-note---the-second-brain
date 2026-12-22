@@ -56,6 +56,8 @@ export const isOpen = doc => { const s = sessions(doc); return !!(s.length && !s
 export function dayMin(doc, now) {
   return sessions(doc).reduce((n, s) => n + (s.out ? s.out - s.in : now ? Math.max(0, now - s.in) : 0), 0) / 60e3;
 }
+/** 일시정지 — 26-12-23 「공부시작하고 일시정지가 없음」 · 앉은 것을 닫되 p 표시를 남김 (멈춘 시간은 안 셈) */
+export const isPaused = doc => { const s = sessions(doc), l = s[s.length - 1]; return !!(l && l.out && l.p); };
 /** 서버와 미리보기가 똑같이 쓰는 기록 바꾸기 — {doc} 또는 {err} */
 export function applySt(doc, kind, at) {
   doc = JSON.parse(JSON.stringify(doc || {}));
@@ -63,7 +65,14 @@ export function applySt(doc, kind, at) {
   const last = doc.sessions[doc.sessions.length - 1];
   if (kind === 'in') {
     if (last && !last.out) return { err: '이미 공부 중이에요' };
+    if (last) last.p = false;
     doc.sessions.push({ in: at, out: null });
+  } else if (kind === 'pause') {
+    if (!last || last.out) return { err: '공부 중이 아니에요' };
+    if (at - last.in > 16 * 3600e3) return { err: '16시간이 넘어 멈출 수 없어요 — 「공부 끝」을 확인해 주세요' };
+    last.out = at; last.p = true;
+  } else if (kind === 'out' && last && last.out && last.p) {   // 멈춘 채로 끝냄
+    last.p = false;
   } else if (kind === 'out') {
     if (!last || last.out) return { err: '시작 기록이 없어요' };
     if (at - last.in > 16 * 3600e3) return { err: '16시간이 넘어 「끝」을 못 눌러요 — 그날은 0시간으로 남습니다' };
@@ -130,3 +139,39 @@ export function reportLine(r) {
     + (r.noOut ? ` · 「끝」 안 누른 날 ${r.noOut}일` : '');
 }
 export { diffDays };
+
+/* ═════════════ 🎯 장승진 1차 계획 (26-12-23) ═════════════
+   사장님 「목표는 미리 만들어버리는게 좋을듯 … 나는 일을하니까 주간목표, 월간목표로 나누고 지금 공부량을 미리 다 쪼개야해. 1차 합격을 위해」
+   시험 2027-04-24(토) · 접수 3/22~26 = 사전 공지 기준 (확정 공고는 큐넷에서 다시 확인)
+   문제 수를 아는 것은 재무회계 객관식 617문제뿐 → 그것만 번호로 쪼갬. 다른 과목은 목차를 받으면
+   20장(사진에 빨간 ✕)은 맨 뒤로 — 뺄지는 확인 필요 */
+export const P1 = {
+  exam: '2027-04-24', start: '2026-12-28', r1: 10, r2: 4, r3: 2,
+  ch: [['재무회계 일반', 34], ['재고자산', 34], ['유형·무형자산·투자부동산', 64], ['차입원가', 11], ['부채·종업원급여', 41], ['자본', 21], ['금융자산', 36], ['복합금융상품', 16],
+    ['주식기준보상거래', 24], ['고객과의 계약에서 생기는 수익', 51], ['리스', 24], ['법인세', 14], ['회계변경과 오류', 22], ['주당이익', 17], ['현금흐름표', 25], ['사업결합', 24],
+    ['연결회계', 46], ['지분법', 15], ['환율변동효과', 17], ['파생금융상품', 18], ['재무회계 기타', 13], ['추가문제', 50]],
+  last: [19],
+  month: {
+    '2027-01': ['세법: 법인세부터 1회독 시작', '재정학 · 행정소송법: 교재 정하고 목차 받기'],
+    '2027-02': ['세법: 1회독 끝내기', '재정학 · 행정소송법: 1회독 시작'],
+    '2027-03': ['네 과목 모두 틀린 문제 다시', '원서접수 3/22~26'],
+    '2027-04': ['시간 재고 실전처럼', '시험 4/24(토)'],
+  },
+};
+/** 주마다 할 일 — [{ws, we, r, seg:[{c,a,b}], n}]  c = 장 줄번호(0부터) · a~b = 문제 번호 */
+export function plan1() {
+  const all = []; const order = [...P1.ch.keys()].filter(i => !P1.last.includes(i)).concat(P1.last);
+  order.forEach(c => { for (let n = 1; n <= P1.ch[c][1]; n++) all.push([c, n]); });
+  const per = Math.ceil(all.length / P1.r1), out = [];
+  for (let w = 0; w < P1.r1 + P1.r2 + P1.r3 + 1; w++) {
+    const ws = addDays(P1.start, w * 7), seg = [];
+    if (w < P1.r1) all.slice(w * per, (w + 1) * per).forEach(([c, n]) => { const l = seg[seg.length - 1]; if (l && l.c === c) l.b = n; else seg.push({ c, a: n, b: n }); });
+    out.push({ ws, we: addDays(ws, 6), r: w < P1.r1 ? 1 : w < P1.r1 + P1.r2 ? 2 : w < P1.r1 + P1.r2 + P1.r3 ? 3 : 4, seg, n: seg.reduce((n, x) => n + x.b - x.a + 1, 0) });
+  }
+  return out;
+}
+export const segText = x => `${x.c + 1}장 ${P1.ch[x.c][0]} ${x.a}~${x.b}번`;
+/** pr = 연습장이 보낸 문제 기록 {'재무회계|3': {o:[맞은 번호], x:[틀린 번호]}} → 그 주에서 푼 문제 수 */
+export function weekDone(w, pr) {
+  return w.seg.reduce((n, x) => { const r = (pr || {})['재무회계|' + x.c] || {}; return n + new Set([...(r.o || []), ...(r.x || [])].filter(k => k >= x.a && k <= x.b)).size; }, 0);
+}

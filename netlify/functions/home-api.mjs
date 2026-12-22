@@ -6,18 +6,19 @@
      POST {a:'workout', token, who}   운동 다 함 → 상대 + 탭에 알림 (하루 한 번)
      POST {a:'test', token}           내 폰으로 시험 알림
      📚 26-10-29 세무사 박나은 (공부)
-     POST {a:'stIn'|'stOut', token}   공부 시작·끝 — 박나은 study · 장승진 studyMe · 시각은 서버가 찍음
+     POST {a:'stIn'|'stPause'|'stOut', token}   공부 시작·일시정지·끝 — 박나은 study · 장승진 studyMe · 시각은 서버가 찍음
      ✏️ 26-12-22 연습장 잇기 (연습장은 다른 주소 github.io 라 구글 로그인 대신 짝짓기 번호)
      POST {a:'paperCode', token}      로그인한 사람의 번호 8자리 (10분 · 한 번)
      POST {a:'paperPair', code}       번호 → 그 아이패드 전용 표(토큰) · 서버에는 표의 지문(sha256)만 남김
      POST {a:'paper', pt, data}       연습장 요약 → homes/main/paper/{who}  (표로는 이 쓰기만 됨 · 읽기 안 됨)
+     POST {a:'bkPut'|'bkList'|'bkGet', pt, …}  🛟 노트 백업 (자기 것만)
      POST {a:'cheer', token, text}    📣 응원 — 상대 폰으로 (cheers/{id} 에 남김)
    🔴 POST 는 로그인 토큰을 확인하고, 우리집 두 사람 이메일일 때만 합니다
    ═══════════════════════════════════════════════════════════ */
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { admin, HOME, vapidPublic, whoByToken, push, partner, members, nameOf } from './_home.mjs';
 import { kst } from '../../public/home/core.js';
-import { stDay, applySt, isOpen, hm, dur, dayMin } from '../../public/home/study.js';
+import { stDay, applySt, isOpen, isPaused, hm, dur, dayMin } from '../../public/home/study.js';
 
 const H = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
@@ -26,6 +27,7 @@ const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 const PAPER_ORIGIN = 'https://seungjin0216-star.github.io';
 const sha = s => createHash('sha256').update(String(s)).digest('hex');
 const 글 = (s, n) => String(s ?? '').slice(0, n), 수 = (v, max) => Math.min(max, Math.max(0, Math.round(+v || 0))), 날 = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const 번호들 = v => (Array.isArray(v) ? v : []).map(x => 수(x, 999)).filter(Boolean).slice(0, 400);
 /** 연습장이 보낸 것 중 정한 칸만, 정한 크기만 받음 */
 export function cleanPaper(d) {
   d = d || {}; const days = {}, arr = x => Array.isArray(x) ? x : [];
@@ -34,6 +36,8 @@ export function cleanPaper(d) {
     days, notes: 수(d.notes, 99999),
     waku: arr(d.waku).slice(0, 40).map(w => ({ subj: 글(w && w.subj, 20), t: 글(w && w.t, 60),
       br: arr(w && w.br).slice(0, 40).map(b => ({ t: 글(b && b.t, 60), s: ['r', 'y', 'g'].includes(b && b.s) ? b.s : 'w', n: 수(b && b.n, 999), m: 글(b && b.m, 300) })) })),
+    pr: Object.fromEntries(Object.entries(d.pr || {}).slice(0, 60).map(([k, v]) => [글(k, 30), { o: 번호들(v && v.o), x: 번호들(v && v.x) }])),
+    nc: arr(d.nc).slice(0, 60).map(x => ({ t: 글(x && x.t, 60), n: 수(x && x.n, 9999) })),
     due: arr(d.due).filter(x => x && 날(x.d)).slice(0, 60).map(x => ({ l: 글(x.l, 60), d: x.d })),
   };
 }
@@ -56,7 +60,20 @@ async function paper(body) {
   if (!/^[0-9a-f]{48}$/.test(body.pt || '')) return J({ ok: false, unlink: true, error: '이어지지 않은 연습장입니다' }, 403);
   const k = (await db.doc(`homeSecrets/paperTok_${sha(body.pt)}`).get()).data();
   if (!k || k.off) return J({ ok: false, unlink: true, error: '이어지지 않은 연습장입니다' }, 403);
-  await db.doc(`${HOME}/paper/${k.who}`).set({ ...cleanPaper(body.data), at: Date.now() });
+  if (body.a === 'paper') { await db.doc(`${HOME}/paper/${k.who}`).set({ ...cleanPaper(body.data), at: Date.now() }); return J({ ok: true }); }
+  /* 🛟 26-12-23 노트 백업 — 사장님 「기존 오답노트가 다 사라짐 머야」 (저장 공간이 다른 화면으로 연 것으로 봄)
+     글씨까지 통째로 (압축) homes/main/paperBk/{who}_{지문}_{조각} · 자기 표로 자기 것만 넣고 꺼냄 · 지우는 길은 없음 */
+  const B = db.collection(`${HOME}/paperBk`);
+  if (body.a === 'bkList') {
+    const s = await B.where('who', '==', k.who).select('id', 'upd', 'i', 'n').get(), list = [];
+    s.forEach(d => { const x = d.data(); if (x.i === 0) list.push({ id: x.id, upd: x.upd, n: x.n }); });
+    return J({ ok: true, list });
+  }
+  const id = 글(body.id, 80), i = 수(body.i, 40); if (!id) return J({ ok: false, error: '이름 없음' }, 400);
+  const ref = B.doc(`${k.who}_${sha(id).slice(0, 24)}_${i}`);
+  if (body.a === 'bkGet') { const x = (await ref.get()).data(); return x ? J({ ok: true, upd: x.upd, n: x.n, z: x.z }) : J({ ok: false, error: '없음' }, 404); }
+  if (typeof body.z !== 'string' || body.z.length > 800000) return J({ ok: false, error: '너무 큽니다' }, 413);
+  await ref.set({ who: k.who, id, upd: Math.max(0, Math.round(+body.upd || 0)), i, n: 수(body.n, 41), z: body.z });
   return J({ ok: true });
 }
 
@@ -81,9 +98,9 @@ async function handle(req) {
       if (a === 'health') return J({ firebaseWeb: !!process.env.VITE_FIREBASE_API_KEY, serviceAccount: !!process.env.FIREBASE_SERVICE_ACCOUNT, now: kst() });
       return J({ ok: true });
     }
-    const raw = await req.text(); if (raw.length > 100000) return J({ ok: false, error: '너무 큽니다' }, 413);
+    const raw = await req.text(); if (raw.length > 1000000) return J({ ok: false, error: '너무 큽니다' }, 413);
     const body = JSON.parse(raw);
-    if (body.a === 'paperPair' || body.a === 'paper') return await paper(body);
+    if (['paperPair', 'paper', 'bkList', 'bkGet', 'bkPut'].includes(body.a)) return await paper(body);
     const who = await whoByToken(body.token || '');
     if (!who) return J({ ok: false, error: '등록된 두 사람 계정이 아닙니다' }, 403);
     const { db } = admin();
@@ -122,19 +139,20 @@ async function handle(req) {
     }
     /* 📚 공부 시작·끝 (26-10-29) — 사장님: 「공부 서로서로 같이 하는 용도 · 응원하는 사람이 있다」
        시각은 서버가 찍음 · 시작·끝마다 응원하는 사람 폰에 알림 */
-    if (['stIn', 'stOut'].includes(body.a)) {
+    if (['stIn', 'stPause', 'stOut'].includes(body.a)) {
       const T = who === 'me' ? 'studyMe' : 'study';   // 26-12-23 장승진(1차)도 — 기록은 따로
-      const kind = body.a === 'stIn' ? 'in' : 'out', at = Date.now();
+      const kind = { stIn: 'in', stPause: 'pause', stOut: 'out' }[body.a], at = Date.now();
       let day = stDay(at), ref = db.doc(`${HOME}/${T}/${day}`), doc = (await ref.get()).data() || { date: day, sessions: [] };
-      if (kind === 'out' && !isOpen(doc)) {   // 새벽 5시 넘어 퇴근 — 어제 것을 닫음
+      if (kind !== 'in' && !isOpen(doc) && !isPaused(doc)) {   // 새벽 5시 넘어 퇴근 — 어제 것을 닫음
         const y = new Date(Date.parse(day + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), yr = db.doc(`${HOME}/${T}/${y}`), yd = (await yr.get()).data();
         if (isOpen(yd)) { day = y; ref = yr; doc = yd; }
       }
+      const 이어서 = kind === 'in' && isPaused(doc);
       const r = applySt(doc, kind, at);
       if (r.err) return J({ ok: false, error: r.err }, 400);
       r.doc.date = day;
       await ref.set(r.doc);
-      if (who === 'me') return J({ ok: true, at, day });   // 장승진 시작·끝은 상대에게 알림 안 보냄 (알림 줄이기)
+      if (who === 'me' || kind === 'pause' || 이어서) return J({ ok: true, at, day });   // 일시정지·이어서 하기도 알림 없음 · 장승진 시작·끝은 상대에게 알림 안 보냄 (알림 줄이기)
       const m = await members(db), nm = nameOf(m, 'her');
       const 글 = kind === 'in' ? [`📚 ${nm} 공부 시작 ${hm(at)}`, '응원 한마디 보내 주세요 📣'] : [`🌙 ${nm} 공부 끝 ${hm(at)}`, `오늘 ${dur(dayMin(r.doc))} — 수고했다고 말해 주세요`];
       await push(db, ['me'], 글[0], 글[1], `study-${kind}`).catch(() => {});
