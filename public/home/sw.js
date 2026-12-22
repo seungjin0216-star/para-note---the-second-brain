@@ -3,8 +3,8 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data.json(); } catch (_) { d = { title: '우리집', body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || '우리집', {
+  let d = {}; try { d = e.data.json(); } catch (_) { d = { title: '세무사 합격비법', body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || '세무사 합격비법', {
     body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: '/home/icon-192.png', badge: '/home/icon-192.png', data: { url: d.url || '/home/' },
   }));
 });

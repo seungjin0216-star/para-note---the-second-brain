@@ -5,6 +5,7 @@
      📅 일정 1시간 전             → 그 일정 사람 + 탭
      📅 아침 8시 · 일정 있는 날    → 둘 다 + 탭  「오늘 일정 확인하세요」
      📚 26-10-29 세무사 박나은 — 쉬는 날 2번째 경고 · 4시간 모자람 · 월요일 아침 주간 리포트
+     🔁 26-12-22 아침 8시 — 연습장에서 오늘 다시 풀 문제 (본인 폰만)
      💊 26-10-29 약 알림 끔 — 사장님 「약복용 없애줘. 진짜 안 쓰게 됨」 (약 기록은 그대로 둠)
    ⚠️ 같은 알림은 하루 한 번 — notified/{날짜} 에 적어 둡니다
    ⚠️ 서버는 UTC 입니다. 날짜·시각은 전부 core.js 의 kst() 로
@@ -63,6 +64,16 @@ export default async () => {
   if (todays.length && now.min >= 8 * 60 && now.min < 11 * 60) {
     const list = todays.map(e => `${e.time || '종일'} ${e.title}`).join(' · ');
     jobs.push(once('morning', () => push(db, ['me', 'her', 'tab'], `📅 오늘 일정 ${todays.length}개 — 확인하세요`, list, 'morning')));
+  }
+
+  /* 🔁 연습장 — 오늘 다시 풀 문제 (26-12-22 「자동으로 받아볼 수 있고 계속해서 공부할 수 있게끔」)
+     연습장이 보낸 due 를 봄 · 2주 넘게 연습장을 안 열었으면 안 보냄 (같은 알림이 매일 쌓이지 않게) */
+  if (now.min >= 8 * 60 && now.min < 11 * 60 && !noted.paperDue) {
+    const pp = await readCol(db, 'paper'); mark.paperDue = Date.now();
+    for (const who of ['me', 'her']) {
+      const p = pp[who], due = p && Date.now() - p.at < 14 * 864e5 ? (p.due || []).filter(x => x.d <= today) : [];
+      if (due.length) jobs.push(push(db, [who], `🔁 오늘 다시 풀 문제 ${due.length}개`, due.slice(0, 4).map(x => x.l).join(', ') + (due.length > 4 ? ' …' : ''), 'paper-due'));
+    }
   }
 
   /* 🧠 제2의뇌 일정 알림 (26-10-14) — 사장님: 「알림도 오게끔 … 아이폰 기본 기능처럼 … 한 시간 전과 00시 둘 다」

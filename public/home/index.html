@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>세무사 박나은</title>
+<title>세무사 합격비법</title>
 <link rel="manifest" href="/home/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/home/icon.svg">
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="세무사 박나은">
+<meta name="apple-mobile-web-app-title" content="세무사 합격비법">
 <link rel="apple-touch-icon" href="/home/icon-192.png">
 <!--
   우리집 대시보드 — 갤럭시탭(가로) = 거실 대시보드 · 폰 = 빠른 입력
@@ -457,11 +457,20 @@ body.tabL .sgrid{grid-template-columns:1.1fr 1fr}
 .ulist button.dn{background:color-mix(in srgb,var(--k) 16%,#0f172a)}
 .ulist button.on{border:2px solid var(--k);font-weight:800}
 .stp{display:flex;align-items:center;gap:12px}.stp b{font-size:20px;min-width:70px;text-align:center}
+.pp{border-top:1px solid #33415580;padding:12px 0}.ch+.pp{border-top:0;padding-top:2px}
+.pp-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.pp-h small{color:var(--muted);font-size:12px}
+.pp-w{margin-top:12px;font-size:14px}
+.pp-b{display:flex;gap:9px;padding:7px 0;border-top:1px solid #33415566;font-size:14px}.pp-w>b+.pp-b{margin-top:6px}
+.pp-b i{width:10px;height:10px;border-radius:50%;background:var(--k);margin-top:5px;flex:none}
+.pp-b span{flex:1}.pp-b small{display:block;color:#fde68a;font-size:12.5px;margin-top:1px}.pp-b em{font-style:normal;color:var(--k);font-size:12.5px;font-weight:700;white-space:nowrap}
+.pp-b[style*="475569"] em{color:var(--muted)}
+.pp-a{display:block;text-align:center;margin-top:10px;padding:11px;border-radius:12px;border:1px solid #6366f188;color:#c7d2fe;text-decoration:none;font-weight:700;font-size:14.5px}
+.pcode{font-size:38px;font-weight:900;letter-spacing:.14em;text-align:center;background:#0f172a;border-radius:14px;padding:18px 6px;margin:14px 0}
 .prv{margin-top:12px;background:#0f172a;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
-<div id="app"><div class="gate"><h1>📚 세무사 박나은</h1><p>불러오는 중…</p></div></div>
+<div id="app"><div class="gate"><h1>📚 세무사 합격비법</h1><p>불러오는 중…</p></div></div>
 <div id="ov"><div id="sheet"></div></div>
 <div id="toast"></div>
 <div id="night"><div class="tm num" id="nightTm"></div><div id="nightDt" style="font-size:22px"></div><div id="nightInfo"></div><div id="nightNext" style="font-size:16px;margin-top:8px"></div><div style="font-size:12.5px;margin-top:28px;color:#475569">화면을 누르면 대시보드로 돌아갑니다</div></div>
@@ -481,8 +490,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ═════════════ 데이터 ═════════════ */
-const COLS = ['meds', 'medLogs', 'events', 'food', 'routines', 'workLogs', 'chores', 'msgs', 'study', 'studyLogs', 'cheers'];   // msgs = ✉️ 어명 (26-10-06) · study·studyLogs·cheers = 📚 (26-10-29)
-const D = { members: {}, meds: {}, medLogs: {}, events: {}, food: {}, routines: {}, workLogs: {}, chores: {}, choreLogs: {}, subs: {}, msgs: {}, study: {}, studyLogs: {}, cheers: {} };   // choreLogs·subs 는 쓰기만 (화면은 안 읽음)
+const COLS = ['meds', 'medLogs', 'events', 'food', 'routines', 'workLogs', 'chores', 'msgs', 'study', 'studyLogs', 'cheers', 'paper'];   // msgs = ✉️ 어명 (26-10-06) · study·studyLogs·cheers = 📚 (26-10-29)
+const D = { members: {}, meds: {}, medLogs: {}, events: {}, food: {}, routines: {}, workLogs: {}, chores: {}, choreLogs: {}, subs: {}, msgs: {}, study: {}, studyLogs: {}, cheers: {}, paper: {} };   // choreLogs·subs 는 쓰기만 (화면은 안 읽음)
 let ME = null;            // 이 폰 주인 'me' | 'her'
 let USER = null;          // 로그인 정보
 let ROLE = ls.get('home-role', null);   // 'tab' = 거실 탭(둘 다 체크) · 'phone'
@@ -556,6 +565,9 @@ function seedStudy() {
   [['fa', 1, 24, 9], ['fa', 2, 4, 6], ['fa', 2, 6, 2], ['ca', 1, 7, 4], ['tx', 1, 5, 1]].forEach(([book, round, unit, d], n) => {
     const s = C.addDays(sd, -d); D.studyLogs['l' + n] = { id: 'l' + n, book, round, unit, at: at(s, 18, n), date: s, by: 'her' };
   });
+  D.paper = { me: { id: 'me', at: Date.now() - 1800e3, notes: 9, days: { [sd]: { ok: 6, ng: 2, sec: 5400 } },
+    waku: [{ subj: '재무회계', t: '제04장 차입원가', br: [['적격자산인가?', 'g', 1, ''], ['자본화 기간', 'y', 1, '중단 기간은 뺀다'], ['연평균지출액', 'w', 0, ''], ['특정차입금', 'r', 2, '운용수익을 꼭 뺀다'], ['일반차입금', 'r', 1, ''], ['외화차입금 · 기타', 'w', 0, '']].map(([t, s, n, m]) => ({ t, s, n, m })) }],
+    due: [{ l: '재무 4장 · 5번', d: sd }, { l: '재무 4장 · 8번', d: C.addDays(sd, 4) }] } };
   D.cheers.c1 = { id: 'c1', from: 'me', to: 'her', text: '오늘도 화이팅! 세무사님 💪', at: Date.now() - 3600e3, date: today };
 }
 
@@ -621,7 +633,7 @@ let rq = 0; function schedule() { if (rq) return; rq = requestAnimationFrame(() 
 
 /* ═════════════ 로그인 화면들 ═════════════ */
 function gate() {
-  $('#app').innerHTML = `<div class="gate"><h1>📚 세무사 박나은</h1><p>둘이 같이 쓰는 공부 기록장입니다.<br>구글 계정으로 들어와 주세요.</p><button class="btn" id="login">구글로 로그인</button></div>`;
+  $('#app').innerHTML = `<div class="gate"><h1>📚 세무사 합격비법</h1><p>둘이 같이 쓰는 공부 기록장입니다.<br>구글 계정으로 들어와 주세요.</p><button class="btn" id="login">구글로 로그인</button></div>`;
   $('#login').onclick = async () => {
     const { A, auth } = FB, p = new A.GoogleAuthProvider();
     try { await A.signInWithPopup(auth, p); }
@@ -630,7 +642,7 @@ function gate() {
 }
 function blocked() {
   unsubs.forEach(f => f()); unsubs = [];
-  $('#app').innerHTML = `<div class="gate"><h1>🚫 들어올 수 없는 계정</h1><p>${esc(USER && USER.email)}<br>우리집 두 사람 계정만 들어올 수 있습니다.</p><button class="btn sec" id="out">다른 계정으로</button></div>`;
+  $('#app').innerHTML = `<div class="gate"><h1>🚫 들어올 수 없는 계정</h1><p>${esc(USER && USER.email)}<br>등록된 두 사람 계정만 들어올 수 있습니다.</p><button class="btn sec" id="out">다른 계정으로</button></div>`;
   $('#out').onclick = () => FB.A.signOut(FB.auth);
 }
 function whoAmI() {
@@ -677,7 +689,7 @@ function navHtml(cls) {
 }
 function hdrHtml() {
   const k = C.kst();
-  return `<div class="logo" style="background:linear-gradient(90deg,#4f46e5,#7c3aed)">📚 <span>세무사 박나은</span></div>
+  return `<div class="logo" style="background:linear-gradient(90deg,#4f46e5,#7c3aed)">📚 <span>세무사 합격비법</span></div>
     <nav class="tnav">${navHtml('tn')}</nav>
     <div class="hr">
       <div class="clk"><b class="num">${k.time}</b><small>${긴날짜(today)}</small></div>
@@ -960,9 +972,25 @@ function rStudy() {
   const cheers = Object.values(D.cheers || {}).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 6);
   const cheerCard = `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">📣</span><h3>응원</h3></div>${응원자() ? `<button class="add" style="background:#be185d" data-act="cheerNew">${공부자() ? '💌 답장' : '＋ 응원'}</button>` : ''}</div>
       ${cheers.map(x => `<div class="lg" style="--k:${x.from === 'me' ? 'var(--me)' : 'var(--her)'}"><i></i><span><b>${esc(이름(x.from))}</b> ${esc(x.text)}</span><small>${C.label(x.date || today)} ${S.hm(x.at)}</small></div>`).join('') || empty('아직 응원이 없어요')}</section>`;
-  const body = head('📚', '세무사 박나은', `${C.label(sd)} · 하루 4시간 · 쉬는 날은 주 1번까지`, '', 'm-study')
-    + `<div class="sgrid"><div style="display:flex;flex-direction:column;gap:14px">${hero}${week}${report}</div><div style="display:flex;flex-direction:column;gap:14px">${rounds}${logCard}${cheerCard}</div></div>`;
+  const body = head('📚', '세무사 합격비법', `${C.label(sd)} · 하루 4시간 · 쉬는 날은 주 1번까지`, '', 'm-study')
+    + `<div class="sgrid"><div style="display:flex;flex-direction:column;gap:14px">${hero}${rPaper(sd)}${week}${report}</div><div style="display:flex;flex-direction:column;gap:14px">${rounds}${logCard}${cheerCard}</div></div>`;
   return { body };
+}
+/* ✏️ 연습장 (26-12-22) — 아이패드 연습장이 보낸 요약 (homes/main/paper/{me|her}) · 여기서는 보기만
+   사장님 「연습장과 잇는 방법으로 가자」 · 다시 풀 문제는 그날 아침 8시에 본인 폰으로 알림 (home-cron) */
+const PAPER_URL = 'https://seungjin0216-star.github.io/store-app/paper/';
+function rPaper(sd) {
+  const 짧은날 = s => `${+s.slice(5, 7)}/${+s.slice(8)}`, 색 = { r: '#fb7185', y: '#fbbf24', g: '#34d399', w: '#475569' }, 말 = { r: '약함', y: '굳는 중', g: '단단', w: '오답 없음' };
+  const one = w => { const p = D.paper[w]; if (!p) return '';
+    const d = (p.days || {})[sd] || { ok: 0, ng: 0, sec: 0 }, due = (p.due || []).filter(x => x.d <= today), 다음 = (p.due || []).find(x => x.d > today);
+    return `<div class="pp"><div class="pp-h"><b>${esc(이름(w))}</b><small>${C.label(C.kst(new Date(p.at)).date)} ${S.hm(p.at)}에 받음</small></div>
+      <div class="rp"><div><b class="num">${d.ok + d.ng}</b><small>오늘 넘긴 문제</small></div><div class="${d.ng ? 'bad' : ''}"><b class="num">${d.ng}</b><small>오늘 오답</small></div><div><b class="num">${S.dur(d.sec / 60)}</b><small>잰 시간</small></div></div>
+      ${due.length ? `<p class="wk-note">🔁 <b>오늘 다시 풀 문제 ${due.length}개</b> — ${due.slice(0, 6).map(x => esc(x.l)).join(', ')}${due.length > 6 ? ' …' : ''}</p>` : 다음 ? `<p class="wk-note">🔁 다음에 다시 풀 문제 ${짧은날(다음.d)} — ${esc(다음.l)}</p>` : ''}
+      ${(p.waku || []).map(k => `<div class="pp-w"><b>🗺 ${esc(k.subj)} ${esc(k.t)}</b>${(k.br || []).map(b => `<div class="pp-b" style="--k:${색[b.s] || 색.w}"><i></i><span>${esc(b.t)}${b.m ? `<small>${esc(b.m)}</small>` : ''}</span><em>${말[b.s] || ''}${b.n ? ` · 오답 ${+b.n}` : ''}</em></div>`).join('')}</div>`).join('')}</div>`; };
+  const 몸 = [ME, ME === 'me' ? 'her' : 'me'].filter(Boolean).map(one).join('');
+  return `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">✏️</span><div><h3>연습장</h3><p>아이패드에서 푼 것이 저절로 들어옵니다</p></div></div>${응원자() ? `<button class="add" data-act="paperCode">🔗 연습장 잇기</button>` : ''}</div>
+    ${몸 || empty('아직 이어진 연습장이 없어요 — 폰에서 「연습장 잇기」를 눌러 주세요')}
+    <a class="pp-a" href="${PAPER_URL}" target="_blank" rel="noopener">✏️ 연습장 열기 (아이패드)</a></section>`;
 }
 /* 📚 여기까지 했다 — 책 → 단원 (몇 회독째) */
 function 진도판(k) { const st = S.bookState(D.studyLogs, k); return { book: k, round: st.round, unit: st.unit }; }
@@ -1248,6 +1276,11 @@ function drawSheet() {
       ${(() => { const l = Object.values(D.msgs || {}).filter(x => x.from === 'me').sort((a, b) => (b.at || 0) - (a.at || 0))[0]; return l ? `<p class="hint" style="margin:4px 2px 0;font-size:12px;color:var(--muted)">지난 어명 「${esc(String(l.text).slice(0, 18))}」 — ${l.read ? '✅ 받듦' : '⏳ 아직 안 봄'}</p>` : ''; })()}
       <div class="row2"><button class="btn" data-act="msgSend">보내기</button></div>`;
   } else if (sheetKind === 'stLog') { h = stLogSheet();
+  } else if (sheetKind === 'paperCode') {
+    h = `<h2>🔗 연습장 잇기</h2><p>아이패드 연습장에서 <b>⋯ → 「세무사 합격비법과 잇기」</b>를 누르고 이 번호를 넣으세요.</p>
+      <div class="pcode num">${esc(F.code.slice(0, 4))} ${esc(F.code.slice(4))}</div>
+      <p class="wk-note">10분 동안만, 한 번만 쓸 수 있습니다. 이 아이패드에서 푼 것은 <b>${esc(이름(ME))}</b>의 기록으로 들어갑니다.</p>
+      <div class="row2"><button class="btn" data-act="close">닫기</button></div>`;
   } else if (sheetKind === 'cheer') { h = cheerSheet();
   } else if (sheetKind === 'rename') {
     h = `<h2>이름 바꾸기</h2><input class="field" data-in="name" value="${esc(F.name)}"><div class="row2"><button class="btn" data-act="renameSave">저장</button></div>`;
@@ -1428,6 +1461,8 @@ document.addEventListener('click', async e => {
       새것알림(`📚 ${이름('her')} 진도`, `${bk.name} ${F.round}회독 · ${u}단원 ${단원이름(F.book, u)}까지${끝 ? ' — 🎉 회독 끝!' : ''}`);
       return toast(끝 ? `🎉 ${bk.name} ${F.round}회독 끝!` : `📚 ${bk.name} ${u}단원까지 적었어요 (${Math.round(u / bk.units.length * 100)}%)`); }
     case 'stWk': stWk = Math.min(0, stWk + +b.dataset.d); return render();
+    case 'paperCode': { b.disabled = true; const r = DEMO ? { ok: true, code: 'ABCD2345' } : await api({ a: 'paperCode' }); b.disabled = false;
+      return r.ok ? openSheet('paperCode', { code: r.code }) : toast('⚠️ ' + (r.error || '번호를 못 만들었어요')); }
     case 'cheerNew': return openSheet('cheer', { text: '' });
     case 'cheerSend': { const text = (F.text || '').trim(); if (!text) return toast('보낼 말을 골라 주세요');
       b.disabled = true; b.textContent = '보내는 중…';

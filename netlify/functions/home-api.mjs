@@ -7,9 +7,14 @@
      POST {a:'test', token}           내 폰으로 시험 알림
      📚 26-10-29 세무사 박나은 (공부)
      POST {a:'stIn'|'stOut', token}   공부 시작·끝 — 박나은(her) · 시각은 서버가 찍음
+     ✏️ 26-12-22 연습장 잇기 (연습장은 다른 주소 github.io 라 구글 로그인 대신 짝짓기 번호)
+     POST {a:'paperCode', token}      로그인한 사람의 번호 8자리 (10분 · 한 번)
+     POST {a:'paperPair', code}       번호 → 그 아이패드 전용 표(토큰) · 서버에는 표의 지문(sha256)만 남김
+     POST {a:'paper', pt, data}       연습장 요약 → homes/main/paper/{who}  (표로는 이 쓰기만 됨 · 읽기 안 됨)
      POST {a:'cheer', token, text}    📣 응원 — 상대 폰으로 (cheers/{id} 에 남김)
    🔴 POST 는 로그인 토큰을 확인하고, 우리집 두 사람 이메일일 때만 합니다
    ═══════════════════════════════════════════════════════════ */
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { admin, HOME, vapidPublic, whoByToken, push, partner, members, nameOf } from './_home.mjs';
 import { kst } from '../../public/home/core.js';
 import { stDay, applySt, isOpen, hm, dur, dayMin } from '../../public/home/study.js';
@@ -17,7 +22,50 @@ import { stDay, applySt, isOpen, hm, dur, dayMin } from '../../public/home/study
 const H = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
 
+/* ✏️ 연습장 */
+const PAPER_ORIGIN = 'https://seungjin0216-star.github.io';
+const sha = s => createHash('sha256').update(String(s)).digest('hex');
+const 글 = (s, n) => String(s ?? '').slice(0, n), 수 = (v, max) => Math.min(max, Math.max(0, Math.round(+v || 0))), 날 = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** 연습장이 보낸 것 중 정한 칸만, 정한 크기만 받음 */
+export function cleanPaper(d) {
+  d = d || {}; const days = {}, arr = x => Array.isArray(x) ? x : [];
+  Object.entries(d.days || {}).filter(([k]) => 날(k)).sort().slice(-62).forEach(([k, v]) => { days[k] = { ok: 수(v && v.ok, 999), ng: 수(v && v.ng, 999), sec: 수(v && v.sec, 86400) }; });
+  return {
+    days, notes: 수(d.notes, 99999),
+    waku: arr(d.waku).slice(0, 40).map(w => ({ subj: 글(w && w.subj, 20), t: 글(w && w.t, 60),
+      br: arr(w && w.br).slice(0, 40).map(b => ({ t: 글(b && b.t, 60), s: ['r', 'y', 'g'].includes(b && b.s) ? b.s : 'w', n: 수(b && b.n, 999), m: 글(b && b.m, 300) })) })),
+    due: arr(d.due).filter(x => x && 날(x.d)).slice(0, 60).map(x => ({ l: 글(x.l, 60), d: x.d })),
+  };
+}
+async function paper(body) {
+  const { db } = admin();
+  if (body.a === 'paperPair') {
+    const code = String(body.code || '').toUpperCase(), bad = { ok: false, error: '번호가 틀렸거나 10분이 지났습니다 — 새 번호를 만들어 주세요' };
+    if (!/^[A-Z2-9]{8}$/.test(code)) return J(bad, 400);
+    const pt = randomBytes(24).toString('hex'), ref = db.doc(`homeSecrets/paperCode_${code}`);
+    const who = await db.runTransaction(async t => {
+      const c = (await t.get(ref)).data();
+      if (!c || c.used || c.exp < Date.now()) return null;
+      t.set(ref, { used: Date.now() }, { merge: true });
+      t.set(db.doc(`homeSecrets/paperTok_${sha(pt)}`), { who: c.who, at: Date.now() });
+      return c.who;
+    });
+    if (!who) return J(bad, 400);
+    return J({ ok: true, pt, name: nameOf(await members(db), who) });
+  }
+  if (!/^[0-9a-f]{48}$/.test(body.pt || '')) return J({ ok: false, unlink: true, error: '이어지지 않은 연습장입니다' }, 403);
+  const k = (await db.doc(`homeSecrets/paperTok_${sha(body.pt)}`).get()).data();
+  if (!k || k.off) return J({ ok: false, unlink: true, error: '이어지지 않은 연습장입니다' }, 403);
+  await db.doc(`${HOME}/paper/${k.who}`).set({ ...cleanPaper(body.data), at: Date.now() });
+  return J({ ok: true });
+}
+
 export default async (req) => {
+  const res = await handle(req);
+  if (req.headers.get('origin') === PAPER_ORIGIN) res.headers.set('access-control-allow-origin', PAPER_ORIGIN);
+  return res;
+};
+async function handle(req) {
   const url = new URL(req.url);
   try {
     if (req.method === 'GET') {
@@ -33,9 +81,11 @@ export default async (req) => {
       if (a === 'health') return J({ firebaseWeb: !!process.env.VITE_FIREBASE_API_KEY, serviceAccount: !!process.env.FIREBASE_SERVICE_ACCOUNT, now: kst() });
       return J({ ok: true });
     }
-    const body = await req.json();
+    const raw = await req.text(); if (raw.length > 100000) return J({ ok: false, error: '너무 큽니다' }, 413);
+    const body = JSON.parse(raw);
+    if (body.a === 'paperPair' || body.a === 'paper') return await paper(body);
     const who = await whoByToken(body.token || '');
-    if (!who) return J({ ok: false, error: '우리집 계정이 아닙니다' }, 403);
+    if (!who) return J({ ok: false, error: '등록된 두 사람 계정이 아닙니다' }, 403);
     const { db } = admin();
 
     if (body.a === 'workout') {
@@ -97,12 +147,17 @@ export default async (req) => {
       const r = await push(db, [to], `📣 ${nameOf(m, who)}의 응원`, text, `cheer-${at}`);
       return J({ ok: true, ...r });
     }
+    if (body.a === 'paperCode') {   // ✏️ 헷갈리는 글자(I·O·0·1)는 뺌
+      const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = Array.from({ length: 8 }, () => abc[randomInt(abc.length)]).join('');
+      await db.doc(`homeSecrets/paperCode_${code}`).set({ who, exp: Date.now() + 10 * 60e3 });
+      return J({ ok: true, code });
+    }
     if (body.a === 'test') {
-      const r = await push(db, [body.to || who], '🔔 우리집 알림 시험', '이게 보이면 알림이 잘 옵니다', 'test');
+      const r = await push(db, [body.to || who], '🔔 세무사 합격비법 알림 시험', '이게 보이면 알림이 잘 옵니다', 'test');
       return J({ ok: true, ...r });
     }
     return J({ ok: false, error: '모르는 요청' }, 400);
   } catch (e) {
     return J({ ok: false, error: e.message }, 500);
   }
-};
+}
