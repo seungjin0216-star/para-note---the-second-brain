@@ -6,11 +6,11 @@
 <title>세무사 합격비법</title>
 <link rel="manifest" href="/home/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="/home/icon.svg">
+<link rel="icon" href="/home/icon.svg?v=2">
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="세무사 합격비법">
-<link rel="apple-touch-icon" href="/home/icon-192.png">
+<link rel="apple-touch-icon" href="/home/icon-180.png?v=2">
 <!--
   우리집 대시보드 — 갤럭시탭(가로) = 거실 대시보드 · 폰 = 빠른 입력
   카드: ../../APP.md 의 「우리집」 절 · 날짜 계산은 core.js 하나 (서버 알림도 같은 파일)
@@ -498,7 +498,9 @@ let ROLE = ls.get('home-role', null);   // 'tab' = 거실 탭(둘 다 체크) ·
 let cur = 'study';        // 📚 26-10-29 「첫 화면 = 공부」 — 지난번에 보던 화면을 기억하지 않음
 let today = C.kst().date;
 const 이름 = w => w === 'we' ? '같이' : w === 'any' ? '아무나' : w === 'tab' ? '거실 탭' : (D.members[w] && D.members[w].name) || (w === 'me' ? '나' : '여자친구');
-const isTab = () => (ROLE || (tabLayout.matches ? 'tab' : 'phone')) === 'tab';   // 고르지 않았으면 가로 큰 화면 = 거실 탭
+/* 26-12-23 이제 아이패드도 각자 것 → 가로 큰 화면이라고 거실 탭으로 보지 않음 (내 단추가 다 숨었음). ⚙️ 설정에서 「거실 탭」을 고른 기기만 탭
+   옛것: (ROLE || (tabLayout.matches ? 'tab' : 'phone')) === 'tab' */
+const isTab = () => ROLE === 'tab';   // 고르지 않았으면 가로 큰 화면 = 거실 탭
 
 const tabLayout = matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)');
 let DB = null;   // { put(col,id,data), putRoot(data) }
@@ -663,8 +665,9 @@ function whoAmI() {
    탭(가로): 위에 로고 · 메뉴 · 시계 · 탁상 시계 · 설정  /  폰: 위에 로고·시계, 아래 메뉴 */
 /* 📚 26-10-29 「세무사 박나은」 — 메뉴는 공부·일정·집안일만. 대시보드·약·냉장고·운동은 메뉴에서만 숨김 (⚙️ 설정 맨 아래에서 열 수 있음 · 기록은 그대로)
    옛 메뉴: [['home','🏠','대시보드'], ['med','💊','약'], ['cal','📅','일정'], ['fridge','🧊','냉장고'], ['gym','💪','운동'], ['chore','🧹','집안일']] */
-const SCR = [['study', '📚', '공부'], ['cal', '📅', '일정'], ['chore', '🧹', '집안일']];
-const HIDDEN = [['home', '🏠', '대시보드'], ['med', '💊', '약'], ['fridge', '🧊', '냉장고'], ['gym', '💪', '운동']];
+/* 26-12-23 사장님 「일정과 집안일은 그냥 숨켜줘」 「합격비법에서 노트로 가는게없어」 → 메뉴는 공부 · 연습장. 'paper' 는 화면이 아니라 연습장을 엶 */
+const SCR = [['study', '📚', '공부'], ['paper', '✏️', '연습장']];
+const HIDDEN = [['cal', '📅', '일정'], ['chore', '🧹', '집안일'], ['home', '🏠', '대시보드'], ['med', '💊', '약'], ['fridge', '🧊', '냉장고'], ['gym', '💪', '운동']];
 function layout() {
   const tab = tabLayout.matches;
   document.body.classList.toggle('tabL', tab); document.body.classList.toggle('phone', !tab);
@@ -804,7 +807,17 @@ function 폭죽(cv) {
     else g.clearRect(0, 0, W, H);
   })(t0);
 }
-function go(k) { cur = k; lastHtml = ''; render(); $('#main').scrollTop = 0; }
+/* ✏️ 연습장 열기 (26-12-23) — 아이패드는 여기서 연 화면과 홈 아이콘 화면의 저장 공간이 따로라 그냥 열면 노트가 없음
+   → 한 번 쓰는 번호를 주소 # 뒤에 붙여 열면 그 화면이 저절로 이어지고 백업된 노트를 가져옴 (이미 이어져 있으면 번호는 안 씀)
+   ⚠️ # 뒤라 서버 기록에 안 남음 · 번호를 빼고 링크만 걸면 「노트가 다 사라졌다」가 다시 남 */
+const PAPER_URL = 'https://seungjin0216-star.github.io/store-app/paper/';
+let 여는중 = false;
+async function 연습장열기() {
+  if (여는중) return; 여는중 = true; toast('연습장을 여는 중…');
+  let c = ''; try { if (!DEMO && ME) { const r = await api({ a: 'paperCode' }); if (r.ok) c = '#link=' + r.code; } } catch (_) {}
+  여는중 = false; location.href = (DEMO ? 'http://localhost:8791/paper/' : PAPER_URL) + c;
+}
+function go(k) { if (k === 'paper') return 연습장열기(); cur = k; lastHtml = ''; render(); $('#main').scrollTop = 0; }
 /* 화면 머리 — 큰 제목 · 설명 · 오른쪽 버튼 */
 const head = (icon, title, sub, acts = '', mod = '') => `<div class="vh"><div><h2><span class="ic ${mod}">${icon}</span>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><div class="acts">${acts}</div></div>`;
 
@@ -1051,10 +1064,10 @@ function rPaper(sd, w) {
       ${due.length ? `<p class="wk-note">🔁 <b>오늘 다시 풀 문제 ${due.length}개</b> — ${due.slice(0, 6).map(x => esc(x.l)).join(', ')}${due.length > 6 ? ' …' : ''}</p>` : 다음 ? `<p class="wk-note">🔁 다음에 다시 풀 문제 ${짧은날(다음.d)} — ${esc(다음.l)}</p>` : ''}
       ${(p.waku || []).map(k => `<div class="pp-w"><b>🗺 ${esc(k.subj)} ${esc(k.t)}</b>${(k.br || []).map(b => `<div class="pp-b" style="--k:${색[b.s] || 색.w}"><i></i><span>${esc(b.t)}${full && b.m ? `<small>${esc(b.m)}</small>` : ''}</span><em>${말[b.s] || ''}${b.n ? ` · 오답 ${+b.n}` : ''}</em></div>`).join('')}</div>`).join('')}</div>`; };
   const 몸 = one(w);
-  return `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">✏️</span><div><h3>연습장</h3><p>아이패드에서 푼 것이 저절로 들어옵니다</p></div></div>${!isTab() && ME === w ? `<button class="add" data-act="paperCode">🔗 연습장 잇기</button>` : ''}</div>
-    ${몸 || empty(ME === w ? '아직 이어진 연습장이 없어요 — 「연습장 잇기」를 눌러 주세요' : '아직 이어진 연습장이 없어요')}
+  return `<section class="card m-study"><div class="ch"><div class="t"><span class="ic">✏️</span><div><h3>연습장</h3><p>아이패드에서 푼 것이 저절로 들어옵니다</p></div></div>${ME === w ? `<button class="add" data-go="paper">✏️ 연습장 열기</button>` : ''}</div>
+    ${몸 || empty(ME === w ? '아직 이어진 연습장이 없어요 — 아래 「번호로 잇기」를 눌러 주세요' : '아직 이어진 연습장이 없어요')}
     ${ME === 'her' && w === 'her' ? `<p class="wk-note">👀 여기 있는 것은 ${esc(이름('me'))}도 모두 볼 수 있어요</p>` : ''}
-    <p class="wk-note">✏️ 연습장은 아이패드 <b>홈 화면의 연습장 아이콘</b>으로 여세요</p></section>`;
+    ${ME === w ? `<button class="btn sec sm" style="margin-top:12px" data-act="paperCode">🔗 번호로 잇기 (연습장 아이콘을 처음 이을 때)</button>` : ''}</section>`;
 }
 /* 📚 여기까지 했다 — 책 → 단원 (몇 회독째) */
 function 진도판(k) { const st = S.bookState(D.studyLogs, k); return { book: k, round: st.round, unit: st.unit }; }
