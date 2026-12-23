@@ -5,7 +5,9 @@
   python3 paper_waku.py read <폴더> [장]     손글씨 노트를 그림(png)으로 — 읽기만. 장 = 0부터 (3 = 4장 차입원가)
   python3 paper_waku.py put <장> <파일.json>  와꾸 넣기 (wdef|재무회계|장) — 전 것은 <파일>.before.json 으로 남김
 
-파일 꼴: {"cols":[{"t":"제목","s":["줄",{"t":"함정","c":"r"},{"t":"노트에 없어 더한 것","c":"b"}]}], "br":[…WAKU 와 같음 · 없으면 코드 것]}
+파일 꼴: {"sheet":{"head":블록(공통 조건),"cols":[{"t":"왼쪽 이름","b":[블록…]},{"t":"오른쪽","b":[…]}],"foot":블록(합치기)}}
+  블록 = {"k":"자리이름(한 번 정하면 바꾸지 말 것 · 오답이 여기 붙음)","l":"고르기 이름","n":"1)","m":"큰 줄","x":"식","fr":["분자","분모"],"r":[{"t":"함정","c":"r"},{"t":"더한 것","c":"b"}]}
+  사장님 틀: 좌우로 가르기 → 1) 2) 3) 순서 식 → T자로 잔액 맞추기 → 함정은 그 자리에 빨강
 🔴 그림·와꾸 내용을 저장소에 넣지 말 것 (공개) — 폴더는 저장소 밖으로
 🔴 손글씨 그대로 옮길 것 (줄 순서·빨강). 내가 더한 것은 꼭 "b"(파랑) · 기준서와 다르면 고치지 말고 ⚠ 로 알려 줄 것
 """
@@ -47,7 +49,7 @@ def read(folder, ch=None, K=1.5):
         fn = os.path.join(folder, f"{q.get('ch')}_{q.get('q')}_{p['id'][-4:]}.png"); im.save(fn); print(q.get('subj'), fn, im.size)
 
 def put(ch, path):
-    d = json.load(open(path, encoding='utf-8')); assert d.get('cols') or d.get('br'), '빈 와꾸'
+    d = json.load(open(path, encoding='utf-8')); sh = d['sheet']; assert sh['cols'] and all(b['m'] for c in sh['cols'] for b in c['b']), '빈 와꾸'
     i = f'wdef|재무회계|{ch}'; doc = f"{URL}/me_{hashlib.sha256(i.encode()).hexdigest()[:24]}_0"; now = int(time.time() * 1000)
     old = requests.get(doc, headers=F.h, timeout=20)
     if old.ok: json.dump(val(old.json()), open(path + '.before.json', 'w'), ensure_ascii=False)
