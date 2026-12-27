@@ -1,7 +1,7 @@
 // AI Feature 3: 프로젝트에 맞는 자료 추천
 // POST { project: { title, desc, tags }, resources: [{ id, title, note, tags }] }
 // Returns { recommendedIds[] }
-import { 로그인, 거절 } from './_ai.mjs';
+import { 로그인, 거절 } from './_ai.js';
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {

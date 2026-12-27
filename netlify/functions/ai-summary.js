@@ -1,7 +1,7 @@
 // AI Feature 1: 수집 시 자동 요약 + 태그 추천
 // POST { title, url, userTags[] }
 // Returns { summary, tags[], fetchedTitle? }
-import { 로그인, 거절 } from './_ai.mjs';
+import { 로그인, 거절 } from './_ai.js';
 
 const GEMINI_MODEL = 'gemini-2.5-flash-lite';
 

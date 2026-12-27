@@ -1,9 +1,7 @@
 // AI Feature 2: 주간 뇌 리뷰 + 패턴 분석 + 프로젝트 제안
 // POST { uid }
 // Returns { review, suggestion }
-import { 로그인, 거절 } from './_ai.mjs';
-
-import { admin } from './_home.mjs';
+import { 로그인, 거절, admin } from './_ai.js';
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {

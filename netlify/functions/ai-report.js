@@ -1,7 +1,7 @@
 // AI 인텔리전스 리포트 생성
 // POST { url, title, userTags[] }
 // Returns { report: string (markdown) }
-import { 로그인, 거절 } from './_ai.mjs';
+import { 로그인, 거절 } from './_ai.js';
 
 const GEMINI_MODEL = 'gemini-2.5-flash-lite';
 

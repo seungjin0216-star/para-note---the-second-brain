@@ -20,7 +20,7 @@
 
 ---
 
-> 🔐 26-12-27 옛 화면(/?old=1)의 AI 네 가지는 로그인한 등록 계정만 (netlify/functions/_ai.mjs · 화면은 src/firebase.js aiFetch 가 표를 붙임). 새 AI 기능도 이 둘을 쓸 것 · 보내온 uid 는 믿지 말 것
+> 🔐 26-12-27 옛 화면(/?old=1)의 AI 네 가지는 로그인한 등록 계정만 (netlify/functions/_ai.js · 🔴 .mjs 로 바꾸면 502 로 멈춤 · 화면은 src/firebase.js aiFetch 가 표를 붙임). 새 AI 기능도 이 둘을 쓸 것 · 보내온 uid 는 믿지 말 것
 
 ## 📇 26-12-14 앱 문제 카드 — 🔴 Claude 가 카드 쓰는 법 (반드시)
 
