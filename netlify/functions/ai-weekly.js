@@ -1,25 +1,16 @@
 // AI Feature 2: 주간 뇌 리뷰 + 패턴 분석 + 프로젝트 제안
 // POST { uid }
 // Returns { review, suggestion }
+import { 로그인, 거절 } from './_ai.mjs';
 
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import { credential } from 'firebase-admin';
-
-// Firebase Admin 초기화 (Netlify 환경변수에서 서비스 계정 읽기)
-function initAdmin() {
-  if (getApps().length) return;
-  // FIREBASE_SERVICE_ACCOUNT 환경변수: base64 인코딩된 서비스 계정 JSON
-  const serviceAccount = JSON.parse(
-    Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT || '', 'base64').toString()
-  );
-  initializeApp({ credential: credential.cert(serviceAccount) });
-}
+import { admin } from './_home.mjs';
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
+  const 나 = await 로그인(event);
+  if (!나) return 거절;
 
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
   if (!GEMINI_API_KEY) {
@@ -31,14 +22,12 @@ export async function handler(event) {
     return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
   }
 
-  const { uid } = body;
-  if (!uid) return { statusCode: 400, body: JSON.stringify({ error: 'uid required' }) };
+  const uid = 나.uid;   // 🔐 보내온 uid 는 안 믿음 — 로그인한 사람 것만
 
   // 최근 7일 이내 아이템 가져오기
   let recentItems = [];
   try {
-    initAdmin();
-    const db = getFirestore();
+    const { db } = admin();
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     const snap = await db

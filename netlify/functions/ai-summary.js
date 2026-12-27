@@ -1,6 +1,7 @@
 // AI Feature 1: 수집 시 자동 요약 + 태그 추천
 // POST { title, url, userTags[] }
 // Returns { summary, tags[], fetchedTitle? }
+import { 로그인, 거절 } from './_ai.mjs';
 
 const GEMINI_MODEL = 'gemini-2.5-flash-lite';
 
@@ -43,6 +44,8 @@ export async function handler(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
+  const 나 = await 로그인(event);
+  if (!나) return 거절;
 
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
   if (!GEMINI_API_KEY) {

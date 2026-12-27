@@ -16,3 +16,9 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db   = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
+
+/** 🔐 26-12-27 AI 서버에는 로그인 표를 붙여 보냄 (서버 _ai.mjs 가 확인) */
+export async function aiFetch(url, opt) {
+  const token = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+  return fetch(url, { ...opt, headers: { ...opt.headers, Authorization: `Bearer ${token}` } });
+}

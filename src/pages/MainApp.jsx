@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useItems, useUserTags } from '../hooks/useItems';
-import { auth } from '../firebase';
+import { auth, aiFetch } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { AI_ENDPOINT, AI_WEEKLY_ENDPOINT, AI_RECOMMEND_ENDPOINT, AI_REPORT_ENDPOINT } from '../constants';
 
@@ -58,7 +58,7 @@ function CaptureModal({ onClose, onSave, allTags }) {
     const content = memo.trim() || title.trim(); if (!content) return;
     setAiLoading(true);
     try {
-      const res = await fetch(AI_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:content,url:'',userTags:allTags}) });
+      const res = await aiFetch(AI_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:content,url:'',userTags:allTags}) });
       const data = await res.json();
       if (data.tags?.length) setAiTags(data.tags);
     } catch(e) { console.error(e); }
@@ -181,7 +181,7 @@ function ReportModal({ item, allTags, onClose }) {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(AI_REPORT_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:item.url,title:item.title,userTags:allTags}) });
+        const res = await aiFetch(AI_REPORT_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:item.url,title:item.title,userTags:allTags}) });
         const data = await res.json();
         if (data.report) setReport(data.report); else setError('리포트 생성에 실패했어요.');
       } catch(e) { setError('네트워크 오류가 발생했어요.'); }
@@ -933,7 +933,7 @@ function SettingsModal({ user, allTags, onSaveTags, onLogout, onClose }) {
   const runWeekly = async () => {
     setWeeklyLoading(true);
     try {
-      const res = await fetch(AI_WEEKLY_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({uid:user.uid}) });
+      const res = await aiFetch(AI_WEEKLY_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({uid:user.uid}) });
       const data = await res.json();
       setWeeklyResult(data);
     } catch(e) { console.error(e); alert('주간 리뷰 생성 실패'); }
@@ -1038,7 +1038,7 @@ export default function MainApp({ user }) {
     const t = title || url; if (!t) return;
     addItem({ type:'inbox', title:t, url:url||'', tags:[], note:'🤖 AI 분析 중...', aiTags:[], createdAt:today() }).then(async (docRef) => {
       try {
-        const res = await fetch(AI_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:t,url:url||'',userTags:[]}) });
+        const res = await aiFetch(AI_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:t,url:url||'',userTags:[]}) });
         const data = await res.json();
         const updates = { note: data.summary||'', aiTags: data.tags||[] };
         if (data.fetchedTitle) updates.title = data.fetchedTitle;
@@ -1114,7 +1114,7 @@ export default function MainApp({ user }) {
   };
 
   const doAIRecommend = async (project, unlinkedResources) => {
-    const res = await fetch(AI_RECOMMEND_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ project:{title:project.title,desc:project.desc,tags:project.tags}, resources:unlinkedResources.map(r=>({id:r.id,title:r.title,note:r.note,tags:r.tags})) }) });
+    const res = await aiFetch(AI_RECOMMEND_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ project:{title:project.title,desc:project.desc,tags:project.tags}, resources:unlinkedResources.map(r=>({id:r.id,title:r.title,note:r.note,tags:r.tags})) }) });
     const data = await res.json();
     return data.recommendedIds || [];
   };

@@ -1,6 +1,7 @@
 // AI 인텔리전스 리포트 생성
 // POST { url, title, userTags[] }
 // Returns { report: string (markdown) }
+import { 로그인, 거절 } from './_ai.mjs';
 
 const GEMINI_MODEL = 'gemini-2.5-flash-lite';
 
@@ -69,6 +70,8 @@ export async function handler(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
+  const 나 = await 로그인(event);
+  if (!나) return 거절;
 
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
   if (!GEMINI_API_KEY) {

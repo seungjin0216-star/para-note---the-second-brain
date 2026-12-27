@@ -1,11 +1,14 @@
 // AI Feature 3: 프로젝트에 맞는 자료 추천
 // POST { project: { title, desc, tags }, resources: [{ id, title, note, tags }] }
 // Returns { recommendedIds[] }
+import { 로그인, 거절 } from './_ai.mjs';
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
+  const 나 = await 로그인(event);
+  if (!나) return 거절;
 
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
   if (!GEMINI_API_KEY) {
