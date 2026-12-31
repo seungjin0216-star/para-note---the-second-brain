@@ -118,9 +118,45 @@ details.claude{margin:10px 10px 0;font-size:14px;color:var(--muted)}details.clau
 .bar{height:6px;background:var(--soft);border-radius:4px;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--done)}
 .vision{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000));color:#fff;border-radius:18px;padding:16px;margin-top:8px}
 .vision small{opacity:.8}.vision b{display:block;font-size:19px;margin-top:4px;line-height:1.4}
+/* 🗓 할 일 다이어리 (26-12-31) — 사장님이 만든 「할 일 다이어리」 모양 그대로 (일력: 흰 종이·파란 잉크·일요일의 빨강) */
+.dy{--dbg:#fff;--dsub:#555d78;--dline:#d5d9e8;--dblue:#1b3fae;--dlink:#1b3fae;--dred:#cf2a1e;--dtint:#eaeefb}
+@media (prefers-color-scheme:dark){.dy{--dbg:#12191C;--dsub:#a7aecb;--dline:#2b3252;--dlink:#9db4ff;--dred:#ff8074;--dtint:#161c38}}
+body.dyon header{display:none}body.dyon{background:#fff}@media (prefers-color-scheme:dark){body.dyon{background:var(--paper)}}
+.dy button{min-height:44px}
+.dtop{background:var(--dblue);color:#fff;margin:0 calc(50% - 50vw);padding:calc(18px + env(safe-area-inset-top)) max(16px,calc(50vw - 294px)) 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;align-items:center}
+.dsheet{background:#fff;color:#12172b;border-radius:4px;text-align:center;padding:10px 16px 12px;min-width:120px}
+.dsheet p{margin:0;font-weight:700;font-size:15px}.dsheet b{display:block;font-weight:900;font-size:72px;line-height:1;letter-spacing:-.04em;margin:4px 0 2px}
+.dsheet.r b,.dsheet.r p{color:#cf2a1e}
+.dtop h2{all:unset;display:block;font-size:clamp(24px,6.4vw,36px);line-height:1.2;font-weight:900}
+.dtop ul{margin:10px 0 0;padding:0;list-style:none;font-size:15px;display:grid;gap:2px}
+.dgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--dline);margin-top:14px}
+.dgrid>span{font-size:13px;text-align:center;padding:6px 0;color:var(--dsub)}
+.dday{border:0;border-bottom:1px solid var(--dline);background:none;min-height:52px!important;padding:5px 0;display:grid;justify-items:center;align-content:start;gap:2px;font-weight:600;font-size:15px}
+.dday.past{color:var(--dsub);font-weight:400}.dday.sun{color:var(--dred)}.dday.now{background:var(--dblue);color:#fff}
+.dday i{font-style:normal;font-size:13px;font-weight:700;line-height:1.35;border-radius:9px;padding:0 8px;background:var(--dtint);color:var(--dlink)}
+.dday.late i{background:var(--dred);color:#fff}.dday.now i{background:#fff;color:#1b3fae}
+.dday u{width:6px;height:6px;border-radius:50%;background:var(--warm)}
+.ddate{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 10px;padding:16px 0 8px;border-bottom:1px solid var(--dline);scroll-margin-top:12px}
+.dst b{display:block;white-space:nowrap;font-size:22px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.dst small{display:block;font-size:14px;color:var(--dsub);margin-top:4px}.dst em{font-style:normal;font-weight:700;font-size:14px;color:var(--dlink)}
+.ddate.late .dst b,.ddate.late .dst em,.ddate.today .dst em{color:var(--dred)}
+.dtask{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:start;padding-bottom:10px}
+.dtask+.dtask{border-top:1px dashed var(--dline);padding-top:10px}
+.dck{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.dck::before{content:"";width:28px;height:28px;box-sizing:border-box;border:2px solid var(--dlink);border-radius:6px}
+.dck[disabled]::before{background:var(--dblue)}
+.dtx{padding-top:9px;overflow-wrap:anywhere}.dtx b{font-size:17px;line-height:1.4;display:block}.dtx p{margin:2px 0 0;font-size:15px;color:var(--dsub)}
+.dmore{border:0;background:none;color:var(--dlink);padding:0 6px;font-size:15px}
+.dmsg{margin:14px 0;padding:14px 16px;background:var(--dtint);border-radius:6px}.dmsg p{margin:0 0 10px}.dmsg button{border:1px solid var(--dline);border-radius:6px;background:var(--dbg);padding:0 14px}
+.dadd{width:100%;border:0;border-radius:6px;background:var(--dblue);color:#fff;font-weight:700;margin-top:18px;min-height:50px!important}
+.dbox{border-bottom:1px solid var(--dline);padding:6px 0}.dbox>summary{font-weight:800;font-size:17px;padding:12px 0;cursor:pointer}.dbox .icard{margin:8px 0}
+.dbox li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--dline);color:var(--dsub)}.dbox ul{list-style:none;margin:0;padding:0}.dbox li span{flex:1}
+.dfoot{padding:12px 0 20px;font-size:14px;color:var(--dsub);display:flex;gap:12px;align-items:center}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .screen{display:none}.screen.on{display:block}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#24323A;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
+#undo{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:#24323A;color:#fff;border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;min-height:52px;z-index:8}#undo[hidden]{display:none}#undo span{flex:1}#undo button{background:none;border:1px solid currentColor;border-radius:6px;min-height:40px;padding:0 12px;color:#fff}
 .gate{text-align:center;padding:90px 24px}.gate h1{font-size:28px}
 img.ph{max-width:100%;border-radius:12px;margin-top:8px}
 /* 🧠 로딩 (26-10-16 사장님 「재밌는 거 좀 띄워줘 · 추천으로」) — 뇌가 통통 · 한마디가 바뀜 · 아래 점 셋 = 지금 어느 단계 */
@@ -149,13 +185,14 @@ img.ph{max-width:100%;border-radius:12px;margin-top:8px}
 </script>
 <button class="fab" id="fab" hidden aria-label="빠른 기록">＋</button>
 <nav id="nav" hidden>
-  <button data-s="today" aria-pressed="true"><b>📅</b>스케줄</button>
-  <button data-s="apps"><b>📱</b>앱</button>
+  <button data-s="diary" aria-pressed="true"><b>🗓</b>할 일</button>
+  <button data-s="today" aria-pressed="false"><b>📅</b>스케줄</button>
   <button data-s="plan"><b>🎯</b>계획</button>
   <button data-s="log"><b>💭</b>기록</button>
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div id="undo" role="status" hidden></div>
 <script type="module">
 import * as C from '../home/core.js?v=20261003b';   // ⚠️ 우리집과 같은 파일 · 우리집이 v= 를 바꾸면 여기도
 const $ = s => document.querySelector(s);
@@ -176,7 +213,7 @@ const ALARMS = [[0, '정시'], [10, '10분 전'], [30, '30분 전'], [60, '1시�
 const alarmText = a => typeof a === 'string' && a.includes('T') ? a.slice(5, 16).replace('T', ' ').replace('-', '/') : (ALARMS.find(x => x[0] === a) || [, a])[1];
 
 const D = { items: {}, issues: {}, events: {}, notes: {}, homeEv: {}, plans: {}, topics: {} };
-let UID = null, DB = null, cur = 'today', today = C.kst().date, sel = today, month = today.slice(0, 7), appSel = '', issueF = 'all', noteF = 'all';
+let UID = null, DB = null, cur = 'diary', today = C.kst().date, sel = today, month = today.slice(0, 7), appSel = '', issueF = 'all', noteF = 'all';
 
 /* ── 저장소 ── */
 function demo() {
@@ -215,6 +252,7 @@ async function live() {
   A.onAuthStateChanged(auth, u => {
     if (!u) return gate(A, auth);
     단계(3);
+    토큰 = () => u.getIdToken(); 할일읽기();
     UID = u.uid; $('#who').textContent = u.displayName || '';
     const col = n => F.collection(db, 'users', UID, MAP[n]);
     Object.keys(MAP).forEach(n => F.onSnapshot(col(n), s => { const o = {}; s.forEach(d => o[d.id] = { id: d.id, ...d.data() }); D[n] = o; render(); }, e => toast('⚠️ ' + e.code)));
@@ -247,8 +285,11 @@ function render() {
   /* 🔔 26-10-15 「확인해 주세요」 큰 띠를 없앰 — 사장님 「나오자마자 너무 크게 그것만 보임 · 오늘·앱 둘 다 똑같이 나와 차이를 못 느낌」
      → 대신 앱 탭 아이콘에 작은 빨간 점 · 앱 카드 모서리에 점 (문제 발생이나 추적 확인이 있을 때) */
   const 볼것 = 이슈().some(x => 사장카드(x) && x.status === 'check');   // 26-12-14 점은 「확인해 주세요」만 (Claude 점검·보류는 안 셈)
-  $('#nav [data-s="apps"]').innerHTML = `<b>📱</b>앱${볼것 ? '<i></i>' : ''}`;
-  $('#app').innerHTML = { today: rToday, apps: rApps, plan: rPlan, log: rLog }[cur]();
+  $('#nav [data-s="diary"]').innerHTML = `<b>🗓</b>할 일${볼것 ? '<i></i>' : ''}`;
+  document.body.classList.toggle('dyon', cur === 'diary');
+  const 펼침 = [...document.querySelectorAll('#app details[data-k]')].filter(x => x.open).map(x => x.dataset.k);
+  $('#app').innerHTML = { diary: rDiary, today: rToday, apps: rApps, plan: rPlan, log: rLog }[cur]();
+  펼침.forEach(k => { const e = document.querySelector(`#app details[data-k="${k}"]`); if (e) e.open = true; });   // 다시 그려도 펼친 것은 그대로
 }
 function 달력() {
   const [y, m] = month.split('-').map(Number), first = `${month}-01`, start = C.addDays(first, -C.wdOf(first));
@@ -268,6 +309,85 @@ const 일정줄 = (e, s) => `<button class="row ev ${e._home ? 'hm' : ''}" data-
 /* 📅 스케줄 = 오늘 + 할 일 (26-10-15 사장님 「할 일 탭을 오늘과 통합시켜서 스케줄로」 · 「개인에 관련된 할 일」 · 「다 펼치지 않고」) */
 const 앱프로젝트 = t => /웹앱오류|통합어플/.test(String(t));
 const 열린 = new Set(JSON.parse(localStorage.getItem('brain-open') || '[]'));
+/* ═══ 🗓 할 일 다이어리 (26-12-31) — 첫 화면
+   사장님: 「클로드에서 나누는 모든 대화와 그 속에서 해야 할 일들이 생김 … 각 방에서는 대화가 끝날 때마다 /해야할일 로 정리 …
+            한데 모아 지속적으로 체크할 수 있는 기능을 제2의뇌에 이식 · 앱 개발 같은 것도 따로 빼 두지 않고 한군데 모으는 것도 괜찮은 방법」
+   할 일의 정본 = 구글 시트 「해야할일」 (Firestore 에 베끼지 않음 — 두 곳에 두면 어긋남) · 서버 brain-todo.mjs
+   📱 앱 확인 카드(brain_issues)는 같은 화면 아래에 접어 둠 — 날짜 줄에 섞으면 밀린 카드가 오늘 할 일을 가림 */
+const T = { rows: [], ok: false, err: '', at: '', busy: false, exam: null, goal: '' };
+let 토큰 = null;
+try { const c = JSON.parse(localStorage.getItem('brain-todo') || 'null'); if (c) Object.assign(T, c, { ok: false, err: '', busy: false }); } catch (e) {}
+const T말 = { api_off: '구글 시트 연결이 아직 꺼져 있습니다. Claude 가 알려 준 「사용」 단추를 눌러 주세요.', not_shared: '「해야할일」 시트가 제2의뇌에 아직 공유되지 않았습니다.', no_auth: '장승진 계정으로 로그인해야 보입니다.', moved: '시트 내용이 그사이 바뀌었습니다. 새로 불러왔으니 다시 눌러 주세요.', dup: '같은 일이 이미 적혀 있습니다.', bad: '할 일과 마감일을 확인해 주세요.' };
+const T글 = e => T말[e] || '구글 시트에서 답을 받지 못했습니다. 잠시 뒤 다시 해 주세요.';
+async function 할일부르기(body) {
+  if (DEMO) return 데모할일(body);
+  if (!토큰) return { ok: false, error: 'fail' };
+  try { const r = await fetch('/.netlify/functions/brain-todo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token: await 토큰() }) }); return await r.json(); } catch (e) { return { ok: false, error: 'fail' }; }
+}
+function 할일받음(r) { Object.assign(T, { rows: r.rows, exam: r.exam, goal: r.goal, ok: true, err: '', at: C.kst().time || new Date().toTimeString().slice(0, 5) }); try { localStorage.setItem('brain-todo', JSON.stringify({ rows: T.rows, exam: T.exam, goal: T.goal, at: T.at })); } catch (e) {} }
+async function 할일읽기() { if (T.busy) return; T.busy = true; const r = await 할일부르기({ a: 'list' }); T.busy = false; if (r.ok) 할일받음(r); else T.err = r.error; if (cur === 'diary') render(); }
+/* 고치기 — 답을 받은 뒤에만 「했다」고 말함 (거짓 완료 금지) */
+async function 할일하기(body, 말, 되돌림) {
+  if (T.busy) { toast('앞의 것을 저장하고 있습니다'); return false; }
+  T.busy = true; const r = await 할일부르기(body); T.busy = false;
+  if (r.ok) { 할일받음(r); render(); 되돌림 ? 되돌리기띠(말, 되돌림) : toast(말); return true; }
+  if (r.error === 'moved') await 할일읽기();
+  render(); toast('⚠️ ' + T글(r.error)); return false;
+}
+let 되돌, 되T;
+function 되돌리기띠(말, 몸) { 되돌 = 몸; clearTimeout(되T); const e = $('#undo'); e.innerHTML = `<span>${esc(말)}</span><button data-act="tUndo">되돌리기</button>`; e.hidden = false; 되T = setTimeout(() => { e.hidden = true; }, 8000); }
+const 날차 = d => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+const 디데이 = n => n < 0 ? `${-n}일 지남` : n === 0 ? '오늘' : n === 1 ? '내일' : `D-${n}`;
+const 짧은날 = d => `${+d.slice(5, 7)}/${+d.slice(8)}(${DAY[C.wdOf(d)]})`;
+const T찾기 = no => T.rows.find(x => x.no === no);
+function rDiary() {
+  const open = T.rows.filter(r => r.s === '열림').sort((a, b) => (a.d || '9').localeCompare(b.d || '9') || a.no - b.no);
+  const late = open.filter(r => r.d && r.d < today).length, td = open.filter(r => r.d === today).length, 있음 = T.ok || T.rows.length;
+  const 제목 = !있음 ? (T.err ? '아직 불러오지 못했습니다' : '할 일을 불러오는 중입니다') : !open.length ? '남은 일이 없습니다' : late && td ? `지난 일 ${late}개, 오늘 ${td}개` : late ? `지난 일 ${late}개가 남았습니다` : td ? `오늘 끝낼 일 ${td}개` : '오늘 마감은 없습니다';
+  const by = {}; open.forEach(r => (by[r.d] = by[r.d] || []).push(r));
+  let g = [...DAY].map(c => `<span>${c}</span>`).join(''); const s0 = C.addDays(today, -C.wdOf(today));
+  for (let i = 0; i < 21; i++) { const k = C.addDays(s0, i), n = (by[k] || []).length, ev = 그날(k).length;
+    g += `<button class="dday${k === today ? ' now' : k < today ? ' past' : ''}${C.wdOf(k) === 0 && k !== today ? ' sun' : ''}${k < today && n ? ' late' : ''}" data-act="tDay" data-d="${k}" aria-label="${짧은날(k)} 할 일 ${n}개${ev ? `, 일정 ${ev}개` : ''}">${+k.slice(8) === 1 || i === 0 ? `${+k.slice(5, 7)}/${+k.slice(8)}` : +k.slice(8)}${n ? `<i>${n}</i>` : ''}${ev ? '<u></u>' : ''}</button>`; }
+  const 오늘일정 = 그날(today);
+  const 줄 = x => `<div class="dtask"><button class="dck" data-act="tDone" data-no="${esc(x.no)}" aria-label="${esc(x.t)} 끝냄"></button><div class="dtx"><b>${esc(x.t)}</b>${x.m ? `<p>${esc(x.m)}</p>` : ''}${x.n ? `<p>${x.n}번 미룸</p>` : ''}</div><button class="dmore" data-act="tEdit" data-no="${esc(x.no)}" aria-label="${esc(x.t)} 변경">변경</button></div>`;
+  const 목록 = Object.keys(by).sort((a, b) => (a || '9').localeCompare(b || '9')).map(k => { const n = k ? 날차(k) : 9;
+    return `<div class="ddate${k && n < 0 ? ' late' : n === 0 ? ' today' : ''}" data-d="${k}"><div class="dst">${k ? `<b>${+k.slice(5, 7)}/${+k.slice(8)}</b><small>${DAY[C.wdOf(k)]}요일</small><em>${디데이(n)}</em>` : '<em>날짜 없음</em>'}</div><div>${by[k].map(줄).join('')}</div></div>`; }).join('');
+  const 내앱 = 이슈().filter(사장카드), 확인 = 내앱.filter(x => x.status === 'check').sort((a, b) => (a.urgent === 'high' ? 0 : 1) - (b.urgent === 'high' ? 0 : 1) || String(a.checkDate || '9').localeCompare(String(b.checkDate || '9')));
+  const 고침 = 내앱.filter(x => x.status === 'new' || x.status === 'doing').length;
+  const 앱이름 = k => { const a = APPS.find(z => z[0] === k); return a ? `${a[1]} ${a[2]}` : ''; };
+  const 끝 = T.rows.filter(r => r.s === '완료' && r.end).sort((a, b) => b.end.localeCompare(a.end) || b.row - a.row).slice(0, 10);
+  return `<div class="dy"><div class="dtop"><div class="dsheet${C.wdOf(today) === 0 ? ' r' : ''}"><p>${+today.slice(0, 4)}년 ${+today.slice(5, 7)}월</p><b>${+today.slice(8)}</b><p>${DAY[C.wdOf(today)]}요일</p></div><div><h2>${제목}</h2><ul>${T.exam && 날차(T.exam.d) >= 0 ? `<li>${esc(T.exam.t)} <b>${날차(T.exam.d) ? 'D-' + 날차(T.exam.d) : '오늘'}</b></li>` : ''}${T.goal ? `<li>${esc(T.goal)}</li>` : ''}</ul></div></div>
+    <div class="dgrid">${g}</div>
+    ${T.err ? `<div class="dmsg"><p>${T글(T.err)}${T.rows.length ? ' 아래는 마지막으로 불러온 내용입니다.' : ''}</p><button data-act="tLoad">다시 불러오기</button></div>` : ''}
+    ${오늘일정.length ? `<div class="ddate today"><div class="dst"><b>📅</b><small>오늘 일정</small></div><div>${오늘일정.map(e => `<div class="dtx"><b>${esc(e.title)}</b><p>${e.time || '종일'}${e._home ? ' · 합격비법' : ''}</p></div>`).join('')}</div></div>` : ''}
+    ${목록 || (T.ok ? '<div class="empty">남은 일이 없습니다</div>' : '')}
+    <button class="dadd" data-act="tAdd">다이어리에 새로 적기</button>
+    <div style="height:14px"></div>
+    <details class="dbox" data-k="app"><summary>📱 앱 고친 것 확인 ${확인.length}</summary>${확인.map(x => `<div style="font-size:13px;color:var(--dsub);margin-top:10px">${앱이름(x.app)}</div>${카드(x)}`).join('') || '<div class="empty">없음</div>'}<button class="dmore" data-act="go" data-s="apps">앱별로 보기${고침 ? ` · 고치는 중 ${고침}` : ''} ›</button> <button class="dmore" data-act="newIssue">＋ 앱 문제 적기</button></details>
+    ${끝.length ? `<details class="dbox" data-k="end"><summary>✅ 최근 끝낸 일 ${끝.length}</summary><ul>${끝.map(x => `<li><span>${짧은날(x.end)} ${esc(x.t)}</span><button class="dmore" data-act="tReopen" data-no="${esc(x.no)}">되돌리기</button></li>`).join('')}</ul></details>` : ''}
+    <div class="dfoot"><span>${T.at ? T.at + ' 에 불러옴' : ''}</span><button class="dmore" data-act="tLoad">새로고침</button></div></div>`;
+}
+function 할일적기(d) {
+  openSheet(`<h3>다이어리에 적기</h3><input class="fld" id="tT" maxlength="120" placeholder="무슨 일인가요?" aria-label="무슨 일인가요?"><div class="lbl">마감일</div><input class="fld" id="tD" type="date" value="${d || today}" style="margin-top:0" aria-label="마감일"><input class="fld" id="tM" maxlength="300" placeholder="메모 (없으면 비워두기)" aria-label="메모"><button class="big" data-act="tAddGo">적기</button>`);
+  setTimeout(() => $('#tT') && $('#tT').focus(), 80);
+}
+function 할일변경(x) {
+  const 내일 = C.addDays(today, 1);
+  openSheet(`<h3>${esc(x.t)}</h3><div class="lbl">새 마감일</div><input class="fld" id="tD" type="date" min="${today}" value="${x.d && x.d >= today ? C.addDays(x.d, 1) : 내일}" style="margin-top:0" aria-label="새 마감일"><button class="big" data-act="tMove" data-no="${esc(x.no)}">미루기</button><button class="big sec" data-act="tDrop" data-no="${esc(x.no)}">안 하기로 함</button>`);
+}
+/* 내 맥 미리보기용 가짜 시트 */
+let 가짜 = null;
+async function 데모할일(b) {
+  const A = n => C.addDays(today, n);
+  if (!가짜) 가짜 = [['포스기 설정 보기', -1, '메모 예시'], ['업체에 전화하기', 0, '비용 먼저 확인'], ['시트 연결', 0, ''], ['직원에게 알려주기', 1, ''], ['보고서 올리기', 5, '집에서만 가능']].map((x, i) => ({ row: i + 2, no: String(i + 1), t: x[0], d: A(x[1]), s: '열림', end: '', n: 0, m: x[2] }));
+  await new Promise(r => setTimeout(r, 150));
+  const x = 가짜.find(r => r.no === b.no && r.t === b.t);
+  if (b.a === 'add') { if (가짜.some(r => r.s === '열림' && r.t === b.t)) return { ok: false, error: 'dup' }; 가짜.push({ row: 가짜.length + 2, no: String(가짜.length + 1), t: b.t, d: b.d, s: '열림', end: '', n: 0, m: b.m }); }
+  else if (b.a !== 'list') { if (!x) return { ok: false, error: 'moved' }; if (b.a === 'done') Object.assign(x, { s: '완료', end: today }); if (b.a === 'drop') Object.assign(x, { s: '버림', end: today }); if (b.a === 'reopen') Object.assign(x, { s: '열림', end: '' }); if (b.a === 'move') { x.d = b.d; x.n += b.undo ? -1 : 1; } }
+  return { ok: true, rows: JSON.parse(JSON.stringify(가짜.filter(r => r.s !== '버림'))), exam: { t: '시험 예시', d: A(114) }, goal: '목표 예시' };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (토큰 || DEMO)) 할일읽기(); });
+
 function rToday() {
   const es = 그날(sel);
   const ps = Object.values(D.items).filter(x => x.type === 'project' && !x.off && !앱프로젝트(x.title)).map(p => ({ p, open: (p.checks || []).filter(c => !c.d) })).filter(x => x.open.length);
@@ -323,7 +443,7 @@ function rApps() {
     if (idx % 2 === 1 && APPS.slice(idx - 1, idx + 1).some(a => a[0] === appSel)) h += 앱판(appSel);
     if (idx === APPS.length - 1 && idx % 2 === 0 && k === appSel) h += 앱판(appSel);   // 홀수 개일 때 마지막 한 장
   });
-  return `<h2>쓰고 있는 앱</h2><div class="apps">${h}</div>
+  return `<button class="mini" data-act="go" data-s="diary" style="padding:8px 2px;color:var(--accent);font-weight:700">‹ 할 일로</button><h2>쓰고 있는 앱</h2><div class="apps">${h}</div>
     <p class="note">카드를 누르면 그 앱의 문제가 아래로 펼쳐집니다. ✅ 해결됨 · ↩ 아직 문제(한 줄 → Claude 에게) · ⏸ 보류</p>`;
 }
 /* 🗂 대화방 정리 (26-10-15) — 사장님: 「각 대화방에서 제목을 정하고 나오는 내용들을 정리를 해 두는 거지 …
@@ -503,6 +623,7 @@ document.addEventListener('click', async e => {
   const nb = e.target.closest('#nav button'); if (nb) { cur = nb.dataset.s; document.querySelectorAll('#nav button').forEach(x => x.setAttribute('aria-pressed', x === nb)); render(); scrollTo(0, 0); return; }
   /* ＋ 는 지금 탭에 맞게 (26-10-16 사장님 「계획 탭에서 + 를 누르면 바로 사업·진로든 계획이든 적을 수 있게 … 기록도 마찬가지」) */
   if (e.target.closest('#fab')) {
+    if (cur === 'diary') return 할일적기();
     if (cur === 'apps') return issueSheet(null);
     if (cur === 'plan' || cur === 'log') return 메모창(cur);
     return openSheet(`<h3>＋ 넣기</h3><div class="two"><button class="big" style="margin:0" data-act="newEv" data-d="${sel}">📅 일정</button><button class="big sec" style="margin:0" data-act="fabTodo">✅ 할 일</button></div>`);
@@ -510,6 +631,17 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const k = b.dataset.act, id = b.dataset.id;
   switch (k) {
+    case 'tLoad': toast('불러오는 중'); return 할일읽기();
+    case 'tAdd': return 할일적기();
+    case 'tDay': { const e2 = document.querySelector(`.ddate[data-d="${b.dataset.d}"]`); if (e2) return e2.scrollIntoView({ block: 'start', behavior: 'smooth' }); return 할일적기(b.dataset.d < today ? today : b.dataset.d); }
+    case 'tDone': { const x = T찾기(b.dataset.no); if (!x || T.busy) return; b.disabled = true; return 할일하기({ a: 'done', no: x.no, t: x.t }, '끝냈습니다: ' + x.t, { a: 'reopen', no: x.no, t: x.t }); }
+    case 'tReopen': { const x = T찾기(b.dataset.no); return x && 할일하기({ a: 'reopen', no: x.no, t: x.t }, '다시 할 일로 돌렸습니다'); }
+    case 'tEdit': { const x = T찾기(b.dataset.no); return x && 할일변경(x); }
+    case 'tMove': { const x = T찾기(b.dataset.no), d = $('#tD').value; if (!x || !d || d === x.d) return toast('다른 날짜를 골라 주세요'); closeSheet(); return 할일하기({ a: 'move', no: x.no, t: x.t, d }, 짧은날(d) + '로 옮겼습니다', x.d ? { a: 'move', no: x.no, t: x.t, d: x.d, undo: true } : null); }
+    case 'tDrop': { const x = T찾기(b.dataset.no); if (!x) return; closeSheet(); return 할일하기({ a: 'drop', no: x.no, t: x.t }, '뺐습니다: ' + x.t, { a: 'reopen', no: x.no, t: x.t }); }
+    case 'tUndo': { $('#undo').hidden = true; const m = 되돌; 되돌 = null; return m && 할일하기(m, '되돌렸습니다'); }
+    case 'tAddGo': { const t = $('#tT').value.replace(/\s+/g, ' ').trim(), d = $('#tD').value, m = $('#tM').value.trim(); if (!t) return toast('무슨 일인지 적어 주세요'); if (!d) return toast('마감일을 골라 주세요'); if (b.disabled) return; b.disabled = true;
+      if (await 할일하기({ a: 'add', t, d, m }, 짧은날(d) + '에 적었습니다')) closeSheet(); else b.disabled = false; return; }
     case 'go': cur = b.dataset.s; document.querySelectorAll('#nav button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === cur)); return render();
     case 'day': sel = b.dataset.d; if (sel.slice(0, 7) !== month) month = sel.slice(0, 7); return render();
     case 'memoSave': { const t = $('#mT').value.trim(); if (!t) return toast('한 줄 적어 주세요');
@@ -579,6 +711,6 @@ document.addEventListener('click', async e => {
 });
 
 if (DEMO) { window.__D = D; window.__render = render; }   // 미리보기(내 맥)에서만 — 시험용
-if (DEMO) demo(); else live().catch(e => { $('#app').innerHTML = `<div class="empty">못 열었습니다<br><small>${esc(e.message)}</small></div>`; });
+if (DEMO) { demo(); 할일읽기(); } else live().catch(e => { $('#app').innerHTML = `<div class="empty">못 열었습니다<br><small>${esc(e.message)}</small></div>`; });
 </script>
 </body></html>
